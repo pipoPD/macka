@@ -525,7 +525,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(others.length)h+='<button class="row kb" data-act="kOpen" data-g="other"><span><span class="kt">Ostatné koláče</span><span class="small">'+others.length+' koláčov mimo krabičiek</span></span><span aria-hidden="true">›</span></button>';
     var off={};allNorms().forEach(function(n){n.items.forEach(function(it){if(!ingOf(it))off[cnPlain(it.name.trim())]=1})});
     var nOff=Object.keys(off).length;
-    if(nOff)h+='<div class="card"><h3>Suroviny mimo katalógu</h3><div class="small">'+nOff+' surovín z noriem nie je v <a href="#naklady/suroviny">katalógu surovín</a>, preto nemajú cenu.</div><div class="form"><button class="btn" data-act="allToCat">Pridať všetky do katalógu</button></div></div>';
+    if(nOff)h+='<div class="card"><h3>Nesedí s tabuľkou surovín</h3><div class="small">'+nOff+' surovín z noriem sa nenašlo v tabuľke surovín, preto nemajú cenu. Zoznam a recepty nájdeš v <a href="#naklady/suroviny">Náklady → Suroviny</a>. Oprav názov v recepte alebo surovinu doplň do tabuľky.</div></div>';
     return h;
   }
   function viewOrders(){
@@ -565,7 +565,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var r=recOf(c);
     var h='<button class="back" data-act="kBack">‹ '+(kGroup&&kGroup!=="other"&&box(kGroup)?esc(box(kGroup).name):'Ostatné koláče')+'</button>';
     h+='<div class="card" data-id="'+c.id+'"><h3>'+esc(c.name)+'</h3>';
-    h+=normTable(normOf(c),"toCat");
+    h+=normTable(normOf(c));
     h+='<div class="kedit"><div class="small">'+(r?'Norma je z receptu <strong>'+esc(r.name)+'</strong>. Upravíš ju v recepte.':(rcGot?'Koláč nemá prepojený recept.':'Načítavam recepty…'))+'</div>';
     if(rcGot){
       h+='<div class="form" style="align-items:center"><span class="small">Recept</span><select class="grow c-rec"><option value="">—</option>'+RC.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).map(function(x){return '<option value="'+x.id+'"'+(r===x?' selected':'')+'>'+esc(x.name)+'</option>'}).join("")+'</select></div>';
@@ -654,8 +654,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       S.cakes=S.cakes.filter(function(x){return x.id!==id});kCake=null;
       S.orders.forEach(function(o){o.lines=o.lines.filter(function(l){return !(l.kind==="cake"&&l.id===id)})});
     }
-    else if(a==="toCat"){if(!srGot)return;toCat(normOf(cake(id)).items[+t.dataset.i]);linkAll();srSave()}
-    else if(a==="allToCat"){if(!srGot)return;var n0=SR.items.length;allNorms().forEach(function(n){n.items.forEach(function(it){if(!ingOf(it))toCat(it)})});linkAll();srSave();toast("Pridané do katalógu: "+(SR.items.length-n0)+". Doplň im balenie a cenu.")}
     else if(a==="kRec"){var kr=recOf(cake(id));if(!kr)return;rcNext=kr.id;location.hash="#recepty";return}
     else if(a==="kNewRec"){if(!rcGot)return;var kc=cake(id),nr0={id:uid(),name:kc.name,cat:"",yield:"",alg:[],note:"",parts:[],items:JSON.parse(JSON.stringify(kc.items||[]))};if(kc.batch>1)nr0.batch=kc.batch;RC.items.push(nr0);kc.recId=nr0.id;rcSave();toast("Recept vytvorený")}
     else if(a==="addOrder"){
@@ -767,7 +765,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var h='<button class="back" data-act="rBack">‹ Recepty</button><div class="card"><div class="cn-h"><h3>'+esc(r.name)+'</h3><button class="x" data-act="rEdit">Upraviť</button></div>';
     var meta=[r.yield].filter(Boolean);if(meta.length)h+='<div class="small">'+esc(meta.join(" · "))+'</div>';
     var al=algList(r.alg);h+='<div style="margin-top:6px">'+(al.length?al.map(function(n){return '<span class="tag alg">'+n+' '+ALG[n]+'</span>'}).join(""):'<span class="small">Alergény nie sú zadané.</span>')+'</div>';
-    h+='<div class="rc-part"><h4>Norma'+(batchOf(r)>1?' na dávku '+batchOf(r)+' ks':'')+'</h4>'+normTable({batch:r.batch,items:r.items||[]},"rToCat")+'</div>';
+    h+='<div class="rc-part"><h4>Norma'+(batchOf(r)>1?' na dávku '+batchOf(r)+' ks':'')+'</h4>'+normTable({batch:r.batch,items:r.items||[]})+'</div>';
     (r.parts||[]).forEach(function(p){
       h+='<div class="rc-part">'+(p.t?'<h4>'+esc(p.t)+'</h4>':'');
       if(p.ingr)h+='<div class="rc-lbl">Suroviny</div>'+rcTxt(p.ingr);
@@ -815,7 +813,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var a=t.dataset.act;
     if(a==="rOpen"){rcView=t.dataset.id;renderR();window.scrollTo(0,0);return}
     if(a==="rBack"){rcView=null;renderR();window.scrollTo(0,0);return}
-    if(a==="rToCat"){var tr=rcItem(rcView);if(!tr||!srGot)return;toCat((tr.items||[])[+t.dataset.i]);linkAll();srSave();renderR();toast("Pridané do katalógu. Doplň balenie a cenu.");return}
     if(a==="rNew"){rcDraft={parts:[{t:"",ingr:"",steps:""}],items:[]};renderR();window.scrollTo(0,0);return}
     if(a==="rEdit"){var r0=rcItem(rcView);if(!r0)return;rcDraft=JSON.parse(JSON.stringify(r0));if(!rcDraft.parts||!rcDraft.parts.length)rcDraft.parts=[{t:"",ingr:"",steps:""}];if(!rcDraft.items)rcDraft.items=[];renderR();return}
     if(a==="rCancel"){if(!confirm("Zahodiť zmeny?"))return;rcDraft=null;rcPend=false;renderR();window.scrollTo(0,0);return}
@@ -910,7 +907,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<table class="nw"><thead><tr><th>Surovina</th><th class="r">Na 1 ks</th><th class="r">Cena</th></tr></thead><tbody>';
     n.items.forEach(function(it,i){
       var g=ingOf(it),x=itemCost(it),b=BASE[it.unit]||[it.unit,1],tg='';
-      if(!g)tg=' <span class="tag">mimo katalógu</span>'+(act?' <button class="linkbtn" data-act="'+act+'" data-i="'+i+'">Do katalógu</button>':'');
+      if(!g)tg=' <span class="tag">nie je v tabuľke</span>';
       else if(x===null)tg=' <span class="tag">'+(unitCost(g)===null?'bez ceny':'iná jednotka')+'</span>';
       var al=g&&eggG(it.name)&&cnPlain(g.name)!==cnPlain(it.name);
       h+='<tr><td>'+esc(al||!g?it.name:g.name)+tg+'<div class="small">'+(al?'počíta sa ako '+esc(g.name.toLowerCase())+' · ':'')+'dávka: '+fmt(num(it.qty)*b[1],b[0])+(g&&unitCost(g)!==null?' · '+e2(unitCost(g)*UF[g.unit][1])+'/'+g.unit:'')+'</div></td><td class="r">'+fmt(num(it.qty)*b[1]/bt,b[0])+'</td><td class="r">'+(x!==null?e2(x/bt):'—')+'</td></tr>';
@@ -932,11 +929,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(rcGot)RC.items.forEach(function(r){if(fix(r.items))rc=true});
     if(cc)save();if(rc)rcSave();
   }
-  function toCat(it){
-    if(!it||ingOf(it))return;
-    if(eggG(it.name)){SR.items.push({id:uid(),name:"Vajce",unit:"ks",pack:1,price:0,sup:"",note:""});return}var b=(BASE[it.unit]||["g"])[0];
-    SR.items.push({id:uid(),name:String(it.name).trim(),unit:b==="ml"?"l":b==="ks"?"ks":"kg",pack:1,price:0,sup:"",note:""});
-  }
+
   function srForm(g){
     g=g||{name:"",unit:"kg",pack:"",price:"",sup:"",note:""};
     return '<div class="vgrid"><label class="full">Názov<input class="s-name" value="'+esc(g.name)+'" placeholder="napr. Maslo 82 %"></label>'+
@@ -952,14 +945,21 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function renderSR(){
     var el=document.getElementById("sr-body");if(!el)return;
     if(!srGot){el.innerHTML='<div class="empty">Načítavam údaje…</div>';return}
-    var h='<details class="card"'+(SR.items.length?'':' open')+'><summary>Pridať surovinu</summary>'+srForm()+'<div class="form"><button class="btn" data-act="sAdd">Pridať</button></div></details>';
-    var lnk='<div class="card"><h3>Prepojená tabuľka s cenami</h3><div class="small">Ceny sa automaticky načítajú z Google tabuľky (najviac raz za hodinu). Ceny meň v tabuľke, inak ich ďalšie načítanie prepíše.</div>';
+    var ro=!!SR.sheet;
+    var h=ro?'':'<details class="card"'+(SR.items.length?'':' open')+'><summary>Pridať surovinu</summary>'+srForm()+'<div class="form"><button class="btn" data-act="sAdd">Pridať</button></div></details>';
+    if(rcGot&&SR.items.length){
+      var miss={};allNorms().forEach(function(n){(n.items||[]).forEach(function(it){if(ingOf(it))return;var k=String(it.name).trim();miss[k]=miss[k]||[];if(miss[k].indexOf(n.name)<0)miss[k].push(n.name)})});
+      var mk=Object.keys(miss).sort(function(a,b){return a.localeCompare(b,"sk")});
+      if(mk.length){h+='<div class="card"><h3>Nesedí s tabuľkou ('+mk.length+')</h3><div class="small">Tieto suroviny z noriem sa v tabuľke nenašli, preto nemajú cenu. Oprav názov v recepte (Recepty a normy → Upraviť) alebo surovinu doplň do tabuľky.</div>';
+        mk.forEach(function(k){h+='<div class="line"><span><strong>'+esc(k)+'</strong></span><span class="small">'+esc(miss[k].join(", "))+'</span></div>'});h+='</div>'}
+    }
+    var lnk='<div class="card"><h3>Prepojená tabuľka s cenami</h3><div class="small">Tabuľka je hlavná: suroviny v appke sú presne podľa nej a načítajú sa samé (najviac raz za hodinu). Pridávaj, upravuj a maž ich v tabuľke.</div>';
     lnk+='<div class="form"><input class="grow" id="srSheet" placeholder="Odkaz na Google tabuľku" value="'+esc(SR.sheet?"https://docs.google.com/spreadsheets/d/"+SR.sheet+"/edit":"")+'"><button class="btn ghost" data-act="sSheet">Uložiť</button>'+(SR.sheet?'<button class="btn" data-act="sSync"'+(srSyncing?' disabled':'')+'>'+(srSyncing?'Načítavam…':'Načítať teraz')+'</button>':'')+'</div>';
     if(!vGsOn())lnk+='<div class="small warn">Najprv nastav Google skript vo Výplatách (URL a kľúč).</div>';
     else if(SR.sheet)lnk+='<div class="small">'+(srSyncErr?'<span class="warn">Načítanie zlyhalo: '+esc(srSyncErr)+'</span>':SR.sync?'Naposledy načítané: '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})):'Zatiaľ nenačítané.')+'</div>';
     lnk+='</div>';
-    var imp='<div class="card"><h3>Nahrať ceny zo súboru</h3><div class="small">Google Sheets → Súbor → Stiahnuť → CSV. Suroviny sa spárujú podľa názvu, prázdne bunky nič neprepíšu, nové suroviny pribudnú.</div><div class="form"><input type="file" id="srFile" accept=".csv,text/csv"></div></div>';
-    if(!SR.items.length){el.innerHTML=h+lnk+imp+'<div class="empty"><strong>Katalóg je prázdny.</strong>Pridaj suroviny tu alebo ich naraz prenes z noriem (Vianoce 2026 → Koláče → Pridať všetky do katalógu).</div>';return}
+    var imp='<div class="card"><h3>Nahrať ceny zo súboru</h3><div class="small">Záloha, keď nefunguje skript: Google Sheets → Súbor → Stiahnuť → CSV. Katalóg bude presne podľa súboru.</div><div class="form"><input type="file" id="srFile" accept=".csv,text/csv"></div></div>';
+    if(!SR.items.length){el.innerHTML=h+lnk+imp+'<div class="empty"><strong>Katalóg je prázdny.</strong>Prepoj tabuľku s cenami nižšie alebo pridaj suroviny ručne.</div>';return}
     h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div><div class="card" id="srList">';
     SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){
       if(srEdit===g.id){
@@ -971,7 +971,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(u!==null)info.push(e2(u*UF[g.unit][1])+'/'+g.unit);
       if(g.sup)info.push(esc(g.sup));
       var egg=eggG(g.name)&&eggItem()&&eggItem()!==g;
-      h+='<div class="sr-row" data-id="'+g.id+'" data-s="'+esc(cnPlain(g.name+" "+(g.sup||"")))+'"><div><b>'+esc(g.name)+(egg?'<span class="tag">nepoužíva sa</span>':u===null?'<span class="tag">bez ceny</span>':'')+'</b>'+(egg?'<span class="small">Vajcia, žĺtky a bielky sa počítajú cez „'+esc(eggItem().name)+'“. <button class="linkbtn" data-act="sDel">Zmazať</button><br></span>':'')+'<span class="small">'+info.join(" · ")+(g.note?'<br>'+esc(g.note):'')+'</span></div><button class="x" data-act="sEdit">Upraviť</button></div>';
+      h+='<div class="sr-row" data-id="'+g.id+'" data-s="'+esc(cnPlain(g.name+" "+(g.sup||"")))+'"><div><b>'+esc(g.name)+(egg?'<span class="tag">nepoužíva sa</span>':u===null?'<span class="tag">bez ceny</span>':'')+'</b>'+(egg?'<span class="small">Vajcia, žĺtky a bielky sa počítajú cez „'+esc(eggItem().name)+'“.'+(ro?'':' <button class="linkbtn" data-act="sDel">Zmazať</button>')+'<br></span>':'')+'<span class="small">'+info.join(" · ")+(g.note?'<br>'+esc(g.note):'')+'</span></div>'+(ro?'':'<button class="x" data-act="sEdit">Upraviť</button>')+'</div>';
     });
     el.innerHTML=h+'</div>'+lnk+imp;
     srFilter();
@@ -1005,24 +1005,25 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(k==="surovina")col.name=i;else if(k.indexOf("jednotka")===0)col.unit=i;else if(k.indexOf("balenie")===0)col.pack=i;
       else if(k.indexOf("cena za balenie")===0)col.price=i;else if(k.indexOf("dodavatel")===0)col.sup=i;else if(k.indexOf("poznamka")===0)col.note=i});
     var cell=function(r,k){return col[k]==null?"":String(r[col[k]]||"").trim()};
-    var ops=[],up=0,nw=0;
+    // tabuľka je hlavná: katalóg = presne riadky tabuľky; pri zhode názvu sa zachová id (väzby noriem)
+    var list=[],used={},up=0,nw=0;
     rows.slice(hi+1).forEach(function(r){
       var name=cell(r,"name");if(!name)return;
-      var u=cnPlain(cell(r,"unit")),d={};
-      if(UF[u])d.unit=u;
-      var pk=csvNum(cell(r,"pack"));if(pk>0)d.pack=pk;
-      var pr=csvNum(cell(r,"price"));if(pr>0)d.price=Math.round(pr*100)/100;
-      if(cell(r,"sup"))d.sup=cell(r,"sup");
-      if(cell(r,"note"))d.note=cell(r,"note");
-      var g=(eggG(name)&&eggItem())||ingByName(name);
-      if(g){if(Object.keys(d).some(function(k){return g[k]!==d[k]})){ops.push([g,d]);up++}}
-      else{ops.push([null,{id:uid(),name:name,unit:d.unit||"kg",pack:d.pack||1,price:d.price||0,sup:d.sup||"",note:d.note||""}]);nw++}
+      var u=cnPlain(cell(r,"unit")),pk=csvNum(cell(r,"pack")),pr=csvNum(cell(r,"price"));
+      var d={name:name,unit:UF[u]?u:"kg",pack:pk>0?pk:1,price:pr>0?Math.round(pr*100)/100:0,sup:cell(r,"sup"),note:cell(r,"note")};
+      var k=cnPlain(name.trim()),g=SR.items.filter(function(x){return !used[x.id]&&cnPlain(String(x.name).trim())===k})[0];
+      if(!g&&eggG(name)){var eg=eggItem();if(eg&&!used[eg.id])g=eg}
+      if(g){d.id=g.id;used[g.id]=1;if(["name","unit","pack","price","sup","note"].some(function(f){return (g[f]||"")!==(d[f]||"")}))up++}
+      else{d.id=uid();nw++}
+      list.push(d);
     });
-    if(!ops.length){if(ask)toast("Nič nové na nahratie, katalóg už sedí.");return 0}
-    if(ask&&!confirm("Nahrať ceny zo súboru?\nAktualizuje sa: "+up+", pribudne: "+nw+"."))return 0;
-    ops.forEach(function(o){if(o[0])Object.keys(o[1]).forEach(function(k){o[0][k]=o[1][k]});else SR.items.push(o[1])});
-    srSave();linkAll();renderSR();refresh();toast((ask?"Ceny nahraté":"Ceny zo Sheetu načítané")+" (aktualizované "+up+", nové "+nw+")");
-    return ops.length;
+    if(list.length<5)throw new Error("Tabuľka vyzerá prázdna, nič som nezmenil.");
+    var rm=SR.items.filter(function(x){return !used[x.id]}).length;
+    if(!up&&!nw&&!rm){if(ask)toast("Nič nové na nahratie, katalóg už sedí.");return 0}
+    if(ask&&!confirm("Nahrať suroviny zo súboru? Katalóg bude presne podľa súboru.\nZmenené: "+up+", nové: "+nw+", odstránené: "+rm+"."))return 0;
+    SR.items=list;
+    srSave();linkAll();renderSR();refresh();toast((ask?"Suroviny nahraté":"Suroviny z tabuľky načítané")+" (zmenené "+up+", nové "+nw+", odstránené "+rm+")");
+    return up+nw+rm;
   }
   function sheetId(v){v=String(v||"").trim();var m=v.match(/\/d\/([a-zA-Z0-9_-]{20,})/);return m?m[1]:(/^[a-zA-Z0-9_-]{20,}$/.test(v)?v:"")}
   // automatické načítanie cien z prepojenej tabuľky cez Apps Script (najviac raz za hodinu, pri chybe skúsi znova o 10 min)
