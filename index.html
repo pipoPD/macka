@@ -125,6 +125,7 @@ tfoot td{font-weight:700;border-bottom:0}
 .linkbtn{font:inherit;font-weight:700;border:0;background:transparent;color:var(--berry);cursor:pointer;padding:0}
 textarea{font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:64px;resize:vertical}
 details.card summary{cursor:pointer;font-weight:700}
+.mk-body td .linkbtn{text-align:left}
 .cn-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .cn-h h3{margin:0}
 .cn-t td{vertical-align:top}
@@ -215,7 +216,7 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
       </a>
       <a class="tile t-naklady" href="#naklady">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
-        <div><span>Náklady</span><small>Cukráreň, firma, suroviny</small></div>
+        <div><span>Náklady</span><small>Marže, réžia, suroviny</small></div>
       </a>
       <a class="tile t-zaloha" href="#zaloha">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>
@@ -278,6 +279,7 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
   <section id="naklady" hidden>
     <a class="back" href="#">‹ Späť</a>
     <h2>Náklady</h2>
+    <a class="row r-naklady" href="#naklady/marze"><span>Marže koláčov</span><span aria-hidden="true">›</span></a>
     <a class="row r-naklady" href="#naklady/cukraren"><span>Cukráreň</span><span aria-hidden="true">›</span></a>
     <a class="row r-naklady" href="#naklady/firma"><span>Firma</span><span aria-hidden="true">›</span></a>
     <a class="row r-naklady" href="#naklady/suroviny"><span>Suroviny</span><span aria-hidden="true">›</span></a>
@@ -286,13 +288,19 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
   <section id="naklady-cukraren" hidden>
     <a class="back" href="#naklady">‹ Náklady</a>
     <h2>Cukráreň</h2>
-    <div class="empty"><strong>Zatiaľ tu nič nie je.</strong>Tu pribudnú náklady cukrárne, napr. nájom a energie.</div>
+    <div class="mk-body"></div>
   </section>
 
   <section id="naklady-firma" hidden>
     <a class="back" href="#naklady">‹ Náklady</a>
     <h2>Firma</h2>
-    <div class="empty"><strong>Zatiaľ tu nič nie je.</strong>Tu pribudnú náklady firmy.</div>
+    <div class="mk-body"></div>
+  </section>
+
+  <section id="naklady-marze" hidden>
+    <a class="back" href="#naklady">‹ Náklady</a>
+    <h2>Marže koláčov</h2>
+    <div class="mk-body"></div>
   </section>
 
   <section id="naklady-suroviny" hidden>
@@ -330,8 +338,8 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,deleteDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 (function(){
-  var routes={"":"home","recepty":"recepty","normy":"recepty","akcie":"akcie","vianoce-2026":"vianoce","akcie/vianoce-2026":"vianoce","normy/vianoce-2026":"vianoce","cennik":"cennik","cennik/torty":"cennik-torty","cennik/kolace":"cennik-kolace","cennik/napoje":"cennik-napoje","vyplaty":"vyplaty","naklady":"naklady","naklady/cukraren":"naklady-cukraren","naklady/firma":"naklady-firma","naklady/suroviny":"naklady-suroviny","zaloha":"zaloha"};
-  var ids=["home","recepty","akcie","vianoce","cennik","cennik-torty","cennik-kolace","cennik-napoje","vyplaty","naklady","naklady-cukraren","naklady-firma","naklady-suroviny","zaloha"];
+  var routes={"":"home","recepty":"recepty","normy":"recepty","akcie":"akcie","vianoce-2026":"vianoce","akcie/vianoce-2026":"vianoce","normy/vianoce-2026":"vianoce","cennik":"cennik","cennik/torty":"cennik-torty","cennik/kolace":"cennik-kolace","cennik/napoje":"cennik-napoje","vyplaty":"vyplaty","naklady":"naklady","naklady/cukraren":"naklady-cukraren","naklady/firma":"naklady-firma","naklady/suroviny":"naklady-suroviny","naklady/marze":"naklady-marze","zaloha":"zaloha"};
+  var ids=["home","recepty","akcie","vianoce","cennik","cennik-torty","cennik-kolace","cennik-napoje","vyplaty","naklady","naklady-cukraren","naklady-firma","naklady-suroviny","naklady-marze","zaloha"];
   function show(){
     var h=(location.hash||"").replace("#","");
     var t=routes[h]||"home";
@@ -341,6 +349,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(t==="vyplaty")renderV();
     if(t==="zaloha")openZ();
     if(t==="naklady-suroviny"){srEdit=null;renderSR();srSync()}
+    if(t==="naklady-marze"||t==="naklady-cukraren"||t==="naklady-firma"){mkView=null;mkPend=false;renderM();srSync()}
     if(t==="vianoce")srSync();
     if(t==="recepty"){rcView=rcNext||null;rcNext=null;rcDraft=null;renderR()}
     if(t.indexOf("cennik-")===0){cnEdit=null;renderC(t.slice(7))}
@@ -425,12 +434,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       arr.sort(function(a,b){return (a.no||0)-(b.no||0)});
       S.orders=arr;gotOrders=true;refresh();
     },fail));
-    startV();startC();startZ();startSR();startR();
+    startV();startC();startZ();startSR();startR();startM();
   }
   function stop(){
     unsubs.forEach(function(u){u()});unsubs=[];started=false;gotCfg=false;gotOrders=false;
     S={cakes:[],boxes:[],orders:[],pair:105,rez:0,dph:0,done:false};lastCfg="";lastOrders={};editId=null;
-    stopV();stopC();stopZ();stopSR();stopR();
+    stopV();stopC();stopZ();stopSR();stopR();stopM();
   }
   function initAuth(){
     var lg=document.getElementById("login"),msg=document.getElementById("loginMsg"),form=document.getElementById("loginForm");
@@ -711,7 +720,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(rcUn||!cfgOk)return;
     rcUn=onSnapshot(rcRef,function(snap){
       if(!snap.exists()&&snap.metadata.fromCache)return;
-      var d=snap.exists()?snap.data():{};RC={items:d.items||[],mig:d.mig||0};rcGot=true;migrate();rcRefresh();refresh();
+      var d=snap.exists()?snap.data():{};RC={items:d.items||[],mig:d.mig||0};rcGot=true;migrate();rcRefresh();refresh();mkRefresh();
     },fail);
   }
   function stopR(){if(rcUn)rcUn();rcUn=null;rcGot=false;rcView=null;rcDraft=null;migrating=false;RC={items:[]}}
@@ -763,7 +772,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function rcDetail(r){
     var h='<button class="back" data-act="rBack">‹ Recepty</button><div class="card"><div class="cn-h"><h3>'+esc(r.name)+'</h3><button class="x" data-act="rEdit">Upraviť</button></div>';
-    var meta=[r.yield].filter(Boolean);if(meta.length)h+='<div class="small">'+esc(meta.join(" · "))+'</div>';
+    var meta=[r.yield,num(r.min)?"práca "+r.min+" min na dávku":""].filter(Boolean);if(meta.length)h+='<div class="small">'+esc(meta.join(" · "))+'</div>';
     var al=algList(r.alg);h+='<div style="margin-top:6px">'+(al.length?al.map(function(n){return '<span class="tag alg">'+n+' '+ALG[n]+'</span>'}).join(""):'<span class="small">Alergény nie sú zadané.</span>')+'</div>';
     h+='<div class="rc-part"><h4>Norma'+(batchOf(r)>1?' na dávku '+batchOf(r)+' ks':'')+'</h4>'+normTable({batch:r.batch,items:r.items||[]})+'</div>';
     (r.parts||[]).forEach(function(p){
@@ -778,7 +787,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function rcEditView(){
     var d=rcDraft,h='<button class="back" data-act="rCancel">‹ Zrušiť</button><div class="card rc-ed"><h3>'+(d.id?'Upraviť recept':'Nový recept')+'</h3>';
     h+='<div class="vgrid"><label class="full">Názov<input id="rName" value="'+esc(d.name||"")+'"></label><label class="full">Výťažnosť<input id="rYield" value="'+esc(d.yield||"")+'" placeholder="napr. z dávky 45 ks"></label></div><div class="rc-lbl">Alergény</div><div class="vgrid">'+ALG.map(function(t,n){return n?'<label class="chk"><input type="checkbox" class="r-alg" value="'+n+'"'+(algList(d.alg).indexOf(n)>=0?' checked':'')+'> '+n+' '+t+'</label>':''}).join("")+'</div><div class="vgrid">';
-    h+='</div><div class="rc-lbl">Norma na 1 dávku</div><div class="form" style="align-items:center;margin-top:4px"><span class="small">Z dávky je</span><input class="num" id="rBatch" inputmode="numeric" value="'+batchOf(d)+'"><span class="small">ks</span></div>';
+    h+='</div><div class="rc-lbl">Norma na 1 dávku</div><div class="form" style="align-items:center;margin-top:4px"><span class="small">Z dávky je</span><input class="num" id="rBatch" inputmode="numeric" value="'+batchOf(d)+'"><span class="small">ks · práca</span><input class="num" id="rMin" inputmode="numeric" value="'+(num(d.min)?d.min:"")+'" placeholder="min"><span class="small">min na dávku</span></div>';
     h+='<datalist id="srList">'+SR.items.map(function(g){return '<option value="'+esc(g.name)+'">'}).join("")+'</datalist>';
     (d.items||[]).forEach(function(it,i){
       h+='<div class="form rc-n" style="margin-top:6px"><input class="grow n-name" list="srList" value="'+esc(it.name||"")+'" placeholder="Surovina"><input class="num n-qty" inputmode="decimal" value="'+(it.qty===""||it.qty==null?"":String(it.qty).replace(".",","))+'" placeholder="Množstvo"><select class="n-unit">'+["g","kg","ml","l","ks"].map(function(u){return '<option'+(it.unit===u?' selected':'')+'>'+u+'</option>'}).join("")+'</select><button class="x" data-act="rDelIng" data-i="'+i+'" aria-label="Zmazať surovinu">✕</button></div>';
@@ -794,7 +803,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function rcRead(){
     var d=rcDraft,v=function(id){return document.getElementById(id).value.trim()};
-    d.name=v("rName");d.yield=v("rYield");d.alg=[];document.querySelectorAll("#rc-body .r-alg:checked").forEach(function(c){d.alg.push(+c.value)});var bn=Math.round(num(document.getElementById("rBatch").value));d.batch=bn>1?bn:0;
+    d.name=v("rName");d.yield=v("rYield");d.alg=[];document.querySelectorAll("#rc-body .r-alg:checked").forEach(function(c){d.alg.push(+c.value)});var bn=Math.round(num(document.getElementById("rBatch").value));d.batch=bn>1?bn:0;d.min=Math.round(num(document.getElementById("rMin").value));
     d.items=[];document.querySelectorAll("#rc-body .rc-n").forEach(function(el){d.items.push({name:el.querySelector(".n-name").value.trim(),qty:el.querySelector(".n-qty").value.trim(),unit:el.querySelector(".n-unit").value})});d.note=document.getElementById("rNote").value.trim();
     d.parts=[];document.querySelectorAll("#rc-body .rc-p").forEach(function(el){d.parts.push({t:el.querySelector(".p-t").value.trim(),ingr:el.querySelector(".p-ingr").value.trim(),steps:el.querySelector(".p-steps").value.trim()})});
   }
@@ -802,6 +811,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var o={id:r.id||uid(),name:String(r.name||"").trim(),cat:String(r.cat||"").trim(),yield:String(r.yield||"").trim(),alg:(Array.isArray(r.alg)?r.alg:[]).map(Number).filter(function(n,i,a){return n>=1&&n<=14&&a.indexOf(n)===i}).sort(function(a,b){return a-b}),cakeId:String(r.cakeId||""),note:String(r.note||"").trim(),parts:[]};
     (r.parts||[]).forEach(function(p){var q={t:String(p.t||"").trim(),ingr:String(p.ingr||"").trim(),steps:String(p.steps||"").trim()};if(q.t||q.ingr||q.steps)o.parts.push(q)});
     var bn=Math.round(num(r.batch));if(bn>1)o.batch=bn;
+    var mn=Math.round(num(r.min));if(mn>0)o.min=mn;
     o.items=(Array.isArray(r.items)?r.items:[]).filter(function(it){return it&&String(it.name||"").trim()&&num(it.qty)>0}).map(function(it){
       var g=ingByName(it.name),x={name:g?g.name:String(it.name).trim(),qty:num(it.qty),unit:BASE[it.unit]?it.unit:"g"};if(g)x.ingId=g.id;return x});
     return o;
@@ -849,7 +859,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
         list.forEach(function(r){
           var o=arr.filter(function(x){return cnPlain(x.name)===cnPlain(r.name)})[0];
           if(!o&&r.cakeId){var kc=gotCfg&&cake(r.cakeId);if(kc&&kc.recId)o=arr.filter(function(x){return x.id===kc.recId})[0]}
-          if(o){r.id=o.id;if(!r.items.length&&(o.items||[]).length){r.items=o.items;if(o.batch)r.batch=o.batch}arr[arr.indexOf(o)]=r;up++}else{arr.push(r);nw++}
+          if(o){r.id=o.id;if(!r.items.length&&(o.items||[]).length){r.items=o.items;if(o.batch)r.batch=o.batch}if(!r.min&&o.min)r.min=o.min;arr[arr.indexOf(o)]=r;up++}else{arr.push(r);nw++}
         });
         if(!confirm("Nahrať recepty? Nových: "+nw+", nahradí sa: "+up+"."))return;
         RC.items=arr;rcSave();renderR();toast("Recepty nahraté ("+list.length+")");
@@ -871,7 +881,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(srUn||!cfgOk)return;
     srUn=onSnapshot(srRef,function(snap){
       var d=snap.exists()?snap.data():{};SR={items:d.items||[],sheet:d.sheet||"",sync:d.sync||""};lastSR=ser(SR);
-      srGot=true;srRefresh();refresh();srSync();
+      srGot=true;srRefresh();refresh();srSync();mkRefresh();
     },fail);
   }
   function stopSR(){if(srUn)srUn();srUn=null;srGot=false;srEdit=null;SR={items:[]};lastSR="";srSyncing=false;srSyncErr="";srTry=0}
@@ -1092,7 +1102,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(!CN.napSeed&&!CN.napoje.length){CN.napoje=JSON.parse(JSON.stringify(CENNIK_WEB.napoje));CN.napSeed=1;cnSave()}
       // papierový cenník (16. 11. 2026) je neplatný: jeho koláče (id p-…) sa raz odstránia
       if(!CN.kolDel){var P=['p-veternik-pist','p-miniveternik','p-profit-pist','p-laskonky-pist','p-cheese-kus','p-torta-kus','p-cupcake','p-mrkvac','p-jez','p-lotus-rez','p-redvelvet','p-misa-pist','p-choux','p-lici','p-deluxe-coko','p-deluxe-malina','p-trio','p-parisbrest','p-eclair','p-brownie-kokos','p-slimak','p-tiramisu-rez','p-makovy'];CN.kolace=CN.kolace.filter(function(x){return P.indexOf(x.id)<0});CN.kolDel=1;cnSave()}
-      cnGot=true;cnRefresh();
+      cnGot=true;cnRefresh();mkRefresh();
     },fail);
   }
   function stopC(){if(cnUn)cnUn();cnUn=null;cnGot=false;cnEdit=null;cnDraft=null;CN={src:"",torty:[],kolace:[],napoje:[]}}
@@ -1146,7 +1156,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var it=JSON.parse(JSON.stringify(cnDraft));
     card.querySelectorAll(".cf").forEach(function(el){it[el.dataset.k]=el.value.trim()});
     card.querySelectorAll(".cn-v").forEach(function(row){
-      var v=it.vars[+row.dataset.i]={};
+      var old=cnDraft.vars[+row.dataset.i]||{},v=it.vars[+row.dataset.i]={};
+      if(old.rec)v.rec=old.rec;if(old.q)v.q=old.q;
       row.querySelectorAll(".cv").forEach(function(el){
         var k=el.dataset.k;
         if(k==="od"){if(el.checked)v.od=true;return}
@@ -1241,12 +1252,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(vStarted||!cfgOk)return;vStarted=true;
     vUnsubs.push(onSnapshot(vCfgRef,function(snap){
       if(!vCfgDirty){var cd=snap.exists()?snap.data():{};VS.people=cd.people||[];VS.gs={url:(cd.gs&&cd.gs.url)||"",token:(cd.gs&&cd.gs.token)||""}}
-      vGotCfg=true;vRefresh();srSync();
+      vGotCfg=true;vRefresh();srSync();mkRefresh();
     },fail));
     vUnsubs.push(onSnapshot(vMonthsCol,function(snap){
       var o={};snap.forEach(function(d){o[d.id]=d.data()});
       Object.keys(vDirty).forEach(function(k){if(VS.months[k])o[k]=VS.months[k]});
-      VS.months=o;vGotMonths=true;vRefresh();
+      VS.months=o;vGotMonths=true;vRefresh();mkRefresh();
     },fail));
   }
   function stopV(){
@@ -1611,6 +1622,179 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     vFlush();vSaveCfgNow();
     if(!vPending)return;
     setTimeout(function(){if(vInField())return;vPending=false;renderV()},600);
+  });
+  /* ---- Marže a réžia ---- */
+  // Údaje: apps/marze {dph, rez, odpis, kart, popl, ciel, odv, hod, hodM, fix:[{id,name,sum,per:m|r,cat:c|f}]}
+  // percentá a sumy: "" = nezadané (počíta sa ako 0 a ukáže sa „chýba“); fix = fixné náklady bez DPH (cat c = Cukráreň, f = Firma; per r = ročne)
+  // recept.min = minúty aktívnej práce na 1 dávku; varianta cenníka {rec = id receptu, q = ks receptu v cene za celok}
+  var MK=null,mkGot=false,mkUn=null,mkView=null,mkPend=false,mkSeeding=false;
+  var mkRef=cfgOk?doc(db,"apps","marze"):null;
+  var MK_FIX=[["c","Nájom"],["c","Elektrina"],["c","Plyn"],["c","Voda a stočné"],["c","Odpad"],["c","Upratovanie a sanitácia"],["c","Údržba a opravy"],
+    ["f","Účtovníctvo"],["f","Poistenie"],["f","Internet a telefón"],["f","Pokladňa a terminál"],["f","Leasing a splátky strojov"],["f","Odpisy strojov"],["f","Marketing"],["f","Bankové poplatky"],["f","Softvér a predplatné"]];
+  function startM(){
+    if(mkUn||!cfgOk)return;
+    mkUn=onSnapshot(mkRef,function(snap){
+      if(!snap.exists()){
+        if(!snap.metadata.fromCache&&!mkSeeding){mkSeeding=true;setDoc(mkRef,{dph:23,rez:"",odpis:"",kart:"",popl:"",ciel:"",odv:"",hod:"",hodM:"",fix:MK_FIX.map(function(x,i){return {id:"f"+i,cat:x[0],name:x[1],sum:"",per:"m"}})}).catch(fail)}
+        return;
+      }
+      MK=snap.data();MK.fix=MK.fix||[];mkGot=true;mkRefresh();
+    },fail);
+  }
+  function stopM(){if(mkUn)mkUn();mkUn=null;mkGot=false;MK=null;mkView=null;mkSeeding=false}
+  function mkSave(){if(mkGot)setDoc(mkRef,JSON.parse(ser(MK))).catch(fail)}
+  function mkOn(){return ["naklady-marze","naklady-cukraren","naklady-firma"].some(function(id){return !document.getElementById(id).hidden})}
+  function mkIn(){var a=document.activeElement;return !!(a&&a.closest&&a.closest(".mk-body")&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))}
+  function mkRefresh(){if(!mkOn())return;if(mkIn()){mkPend=true;return}renderM()}
+  function mkSet(k){return MK&&MK[k]!==""&&MK[k]!=null}
+  function mkP(k){return mkSet(k)?num(MK[k]):0}
+  function pc(n){return String(Math.round(n*10)/10).replace(".",",")+" %"}
+  // priemerná cena 1 odpracovanej hodiny z Výplat (posledných 12 mesiacov s hodinami): výplaty ÷ hodiny
+  function mkLab(){
+    var n=0,pay=0,hrs=0;
+    if(vReady())Object.keys(VS.months).sort().reverse().forEach(function(ym){
+      if(n>=12)return;var en=vEntries(ym),mh=0,mp=0;
+      VS.people.forEach(function(p){var e=en[p.id];if(!vHas(e)||!(num(e.hours)>0))return;mh+=num(e.hours);mp+=vTotal(p,e)});
+      if(mh>0){n++;pay+=mp;hrs+=mh}
+    });
+    return {n:n,rate:hrs?pay/hrs:0,hm:n?hrs/n:0};
+  }
+  function mkFixM(cat){var s=0;(MK.fix||[]).forEach(function(f){if(cat&&f.cat!==cat)return;var v=num(f.sum);s+=f.per==="r"?v/12:v});return s}
+  function mkS(){
+    var L=mkLab(),hod=mkSet("hod")?num(MK.hod):L.rate*(1+mkP("odv")/100),hm=mkSet("hodM")?num(MK.hodM):L.hm,fx=mkFixM();
+    return {L:L,hod:hod,hm:hm,fix:fx,rj:fx&&hm?fx/hm:0,dph:mkSet("dph")?num(MK.dph):23,rez:mkP("rez"),odpis:Math.min(mkP("odpis"),90),fee:mkP("kart")*mkP("popl")/100,ciel:mkP("ciel")};
+  }
+  function mkRec(it,v){
+    if(v.rec)return rcItem(v.rec)||null;
+    var k=cnPlain(it.name).trim();return RC.items.filter(function(r){return cnPlain(r.name).trim()===k})[0]||null;
+  }
+  function mkRows(){
+    var out=[];
+    (CN.kolace||[]).forEach(function(it){(it.vars||[]).forEach(function(v,i){
+      if(typeof v.p!=="number"||!(v.p>0)||v.u==="+")return;
+      out.push({it:it,v:v,key:it.id+"|"+i,name:it.name+((it.vars.length>1&&v.n)?" – "+v.n:"")});
+    })});
+    return out;
+  }
+  // predvolený počet ks v cene za celok: z popisu varianty („cca 10 ks“), inak celá dávka
+  function mkDq(v){var m=String((v.d||"")+" "+(v.n||"")).match(/(\d+)\s*ks\b/);return m?+m[1]:0}
+  // náklad na predajnú jednotku (1 ks alebo celok) a marža
+  function mkCalc(row,S){
+    var r=mkRec(row.it,row.v),v=row.v,o={r:r,miss:[]};
+    if(!r){o.miss.push("bez receptu");return o}
+    var bt=batchOf(r),nc=normCost(r),q=v.u==="ks"?1:(num(v.q)>0?num(v.q):mkDq(v)||bt),mn=num(r.min);
+    o.q=q;o.bt=bt;
+    o.sur=nc.pc*q;o.straty=o.sur*S.rez/100;
+    o.prac=mn/60*S.hod/bt*q;o.rezia=mn/60*S.rj/bt*q;
+    var base=o.sur+o.straty+o.prac+o.rezia;
+    o.odpis=S.odpis?base*S.odpis/(100-S.odpis):0;
+    o.p=v.p;o.pn=v.p/(1+S.dph/100);o.poplatky=v.p*S.fee/100;
+    o.cost=base+o.odpis+o.poplatky;o.zisk=o.pn-o.cost;o.m=o.pn?o.zisk/o.pn*100:0;o.hm=o.pn?(o.pn-o.sur)/o.pn*100:0;
+    var den=1-S.ciel/100-(1+S.dph/100)*S.fee/100;
+    o.rec=S.ciel&&den>0?Math.ceil(o.cost/den*(1+S.dph/100)*10-1e-9)/10:0;
+    if(!(r.items||[]).length)o.miss.push("bez normy");else if(nc.miss)o.miss.push("chýba cena suroviny");
+    if(!mn)o.miss.push("chýba čas práce");
+    return o;
+  }
+  function mkWarn(S){
+    var w=[];
+    if(!S.hod)w.push("cena práce (Výplaty alebo ručne)");
+    if(!S.fix)w.push("fixné náklady v Cukrárni a Firme");
+    if(!S.hm)w.push("hodiny za mesiac");
+    ["rez","odpis","kart","popl","ciel","odv"].forEach(function(k){if(!mkSet(k)&&!(k==="odv"&&mkSet("hod")))w.push({rez:"straty a odpad",odpis:"neodpredané kusy",kart:"podiel platieb kartou",popl:"poplatok za kartu",ciel:"cieľová marža",odv:"odvody zamestnávateľa"}[k])});
+    return w;
+  }
+  function mkInp(k,l,ph){return '<label>'+l+'<input class="mk-in" data-k="'+k+'" inputmode="decimal" value="'+(mkSet(k)?nv(MK[k]):"")+'" placeholder="'+(ph||"chýba")+'"></label>'}
+  function mkList(){
+    var S=mkS(),rows=mkRows().map(function(x){x.c=mkCalc(x,S);return x});
+    rows.sort(function(a,b){var ar=a.c.r?0:1,br=b.c.r?0:1;return ar-br||(ar?a.name.localeCompare(b.name,"sk"):a.c.m-b.c.m)});
+    var h='<p class="sub">Koláče z cenníka (ceny s DPH), od najnižšej marže. Ťukni na koláč pre rozpis nákladov.</p>';
+    var w=mkWarn(S);if(w.length)h+='<div class="card"><div class="small"><span class="warn">Chýba:</span> '+esc(w.join(", "))+'. Kým to nedoplníš, počíta sa ako 0, takže marža vychádza vyššia, než je.</div></div>';
+    h+='<div class="card"><table class="nw"><thead><tr><th>Koláč</th><th class="r">Predaj<div class="small">bez DPH</div></th><th class="r">Náklad</th><th class="r">Marža</th></tr></thead><tbody>';
+    if(!rows.length)h+='<tr><td colspan="4" class="small">V cenníku koláčov nie sú položky s cenou.</td></tr>';
+    rows.forEach(function(x){
+      var c=x.c,low=c.r&&S.ciel&&c.m<S.ciel;
+      h+='<tr><td><button class="linkbtn" data-act="mOpen" data-k="'+esc(x.key)+'">'+esc(x.name)+'</button><div class="small">'+cnPrice(x.v)+(c.miss.length?c.miss.map(function(t){return ' <span class="tag">'+t+'</span>'}).join(""):"")+'</div></td>';
+      if(!c.r)h+='<td class="r">'+e2(x.v.p/(1+S.dph/100))+'</td><td class="r">—</td><td class="r">—</td></tr>';
+      else h+='<td class="r">'+e2(c.pn)+'</td><td class="r">'+e2(c.cost)+'</td><td class="r"><span'+(low||c.zisk<0?' class="warn"':'')+'>'+pc(c.m)+'</span><div class="small">'+e2(c.zisk)+'</div></td></tr>';
+    });
+    h+='</tbody></table><div class="small">Náklad = suroviny a obaly + straty + práca + réžia + neodpredané kusy + poplatky za karty. Marža = zisk z predajnej ceny bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div></div>';
+    h+='<div class="card"><h3>Práca a réžia</h3>';
+    h+='<div class="line"><span>Cena 1 hodiny práce<div class="small">'+(mkSet("hod")?'zadaná ručne':S.L.n?'z Výplat, priemer '+S.L.n+' mes. ('+e2(S.L.rate)+'/h)'+(mkP("odv")?' + odvody '+pc(mkP("odv")):''):'Výplaty zatiaľ nemajú hodiny')+'</div></span><strong>'+(S.hod?e2(S.hod):'<span class="warn">chýba</span>')+'</strong></div>';
+    h+='<div class="line"><span>Fixné náklady za mesiac<div class="small"><a href="#naklady/cukraren">Cukráreň</a> '+e2(mkFixM("c"))+' · <a href="#naklady/firma">Firma</a> '+e2(mkFixM("f"))+'</div></span><strong>'+(S.fix?e2(S.fix):'<span class="warn">chýba</span>')+'</strong></div>';
+    h+='<div class="line"><span>Odpracované hodiny za mesiac<div class="small">'+(mkSet("hodM")?'zadané ručne':S.L.n?'z Výplat, priemer':'')+'</div></span><strong>'+(S.hm?fmtN(Math.round(S.hm))+' h':'<span class="warn">chýba</span>')+'</strong></div>';
+    h+='<div class="line" style="border:0"><span>Réžia na 1 hodinu práce</span><strong>'+(S.rj?e2(S.rj):'—')+'</strong></div></div>';
+    h+='<div class="card"><h3>Nastavenie</h3><div class="vgrid">'+mkInp("dph","DPH na predaj %","23")+mkInp("ciel","Cieľová marža %")+mkInp("rez","Straty a odpad %")+mkInp("odpis","Neodpredané kusy %")+mkInp("kart","Platby kartou % tržieb")+mkInp("popl","Poplatok za kartu %")+mkInp("odv","Odvody zamestnávateľa %")+mkInp("hod","Cena práce €/h","z Výplat")+mkInp("hodM","Hodiny za mesiac","z Výplat")+'</div>';
+    h+='<div class="small" style="margin-top:8px">Straty sa pripočítajú k surovinám. Neodpredané kusy zvýšia náklad predaných kusov. Cena práce a hodiny sa berú z Výplat (výplaty ÷ hodiny za posledných 12 mesiacov), ak ich nezadáš ručne. Odvody sa pripočítajú, len ak sumy vo Výplatách sú bez nich. Réžia sa rozdelí na hodiny práce, preto pri každom recepte zadaj čas práce na dávku.</div></div>';
+    return h;
+  }
+  function mkDetail(x){
+    var S=mkS(),c=mkCalc(x,S),v=x.v,r=c.r,auto=r&&!v.rec;
+    var h='<button class="back" data-act="mBack">‹ Marže</button><div class="card" data-k="'+esc(x.key)+'"><h3>'+esc(x.name)+'</h3><div class="small">'+cnPrice(v)+(v.d?' · '+esc(v.d):'')+'</div>';
+    h+='<div class="vgrid"><label class="full">Recept (norma a čas práce)<select class="m-rec"><option value="">—</option>'+RC.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).map(function(z){return '<option value="'+z.id+'"'+(r===z?' selected':'')+'>'+esc(z.name)+'</option>'}).join("")+'</select></label>';
+    if(r){
+      h+='<label>Práca na dávku (min)<input class="m-min" inputmode="numeric" value="'+(num(r.min)?r.min:"")+'" placeholder="chýba"></label>';
+      if(v.u!=="ks")h+='<label>Kusov v tejto cene<input class="m-q" inputmode="decimal" value="'+(num(v.q)>0?nv(v.q):"")+'" placeholder="'+(mkDq(v)||c.bt+' (dávka)')+'"></label>';
+    }
+    h+='</div>';
+    if(auto)h+='<div class="small">Recept je priradený podľa názvu.</div>';
+    if(!r)return h+'<div class="small warn" style="margin-top:8px">Vyber recept, z ktorého sa berie norma a čas práce.</div></div>';
+    h+='<div class="small">Dávka receptu: '+c.bt+' ks'+(num(r.min)?', '+r.min+' min práce':'')+'. '+(v.u==="ks"?'Počíta sa na 1 ks.':'Počíta sa na '+fmtN(c.q)+' ks.')+'</div>';
+    var L=[["Suroviny a obaly",c.sur],["Straty a odpad ("+pc(S.rez)+")",c.straty],["Práca",c.prac],["Réžia",c.rezia],["Neodpredané kusy ("+pc(S.odpis)+")",c.odpis],["Poplatky za karty",c.poplatky]];
+    h+='<table class="nw"><tbody>'+L.map(function(l){return '<tr><td>'+l[0]+'</td><td class="r">'+e2(l[1])+'</td></tr>'}).join("")+'</tbody><tfoot><tr><td>Náklad spolu</td><td class="r">'+e2(c.cost)+'</td></tr></tfoot></table>';
+    h+='<table class="nw"><tbody><tr><td>Predaj s DPH</td><td class="r">'+e2(c.p)+'</td></tr><tr><td>Predaj bez DPH ('+pc(S.dph)+')</td><td class="r">'+e2(c.pn)+'</td></tr>';
+    h+='<tr><td><strong>Zisk</strong></td><td class="r"><strong'+(c.zisk<0?' class="warn"':'')+'>'+e2(c.zisk)+'</strong></td></tr><tr><td><strong>Marža</strong></td><td class="r"><strong'+(S.ciel&&c.m<S.ciel?' class="warn"':'')+'>'+pc(c.m)+'</strong></td></tr>';
+    h+='<tr><td>Hrubá marža (len suroviny a obaly)</td><td class="r">'+pc(c.hm)+'</td></tr>';
+    if(c.rec)h+='<tr><td>Cena pri cieľovej marži '+pc(S.ciel)+'</td><td class="r">'+e2(c.rec)+(v.u==="ks"?'/ks':'')+'</td></tr>';
+    h+='</tbody></table>';
+    if(c.miss.length)h+='<div class="small warn">Chýba: '+esc(c.miss.join(", "))+'.</div>';
+    var w=mkWarn(S);if(w.length)h+='<div class="small">Nezadané nastavenia (počítajú sa ako 0): '+esc(w.join(", "))+'.</div>';
+    return h+'<div class="form"><button class="btn ghost" data-act="mRecOpen" data-id="'+r.id+'">Otvoriť recept</button></div></div>';
+  }
+  function mkFixView(cat){
+    var h='<p class="sub">'+(cat==="c"?'Náklady na prevádzku cukrárne.':'Náklady na chod firmy.')+' Sumy bez DPH. Použijú sa v réžii pri <a href="#naklady/marze">maržiach</a>.</p><div class="card">';
+    (MK.fix||[]).forEach(function(f){
+      if(f.cat!==cat)return;
+      h+='<div class="form mk-f" data-id="'+esc(f.id)+'" style="align-items:center;margin-top:6px"><input class="grow f-name" value="'+esc(f.name||"")+'" placeholder="Názov"><input class="num f-sum" inputmode="decimal" value="'+nv(f.sum)+'" placeholder="€"><select class="f-per"><option value="m"'+(f.per!=="r"?' selected':'')+'>mesačne</option><option value="r"'+(f.per==="r"?' selected':'')+'>ročne</option></select><button class="x" data-act="fDel" aria-label="Zmazať">✕</button></div>';
+    });
+    h+='<div class="form"><button class="btn ghost" data-act="fAdd" data-cat="'+cat+'">Pridať náklad</button></div>';
+    h+='<div class="line" style="border:0;margin-top:8px"><strong>Spolu za mesiac</strong><strong>'+e2(mkFixM(cat))+'</strong></div><div class="small">Ročné sumy sa delia 12. Prázdne riadky sa počítajú ako 0.</div></div>';
+    return h;
+  }
+  function renderM(){
+    var t=["naklady-marze","naklady-cukraren","naklady-firma"].filter(function(id){return !document.getElementById(id).hidden})[0];if(!t)return;
+    var el=document.querySelector("#"+t+" .mk-body");
+    if(!mkGot||!cnGot||!rcGot||!srGot){el.innerHTML='<div class="empty">Načítavam údaje…</div>';return}
+    if(t==="naklady-cukraren"){el.innerHTML=mkFixView("c");return}
+    if(t==="naklady-firma"){el.innerHTML=mkFixView("f");return}
+    var x=mkView&&mkRows().filter(function(z){return z.key===mkView})[0];
+    el.innerHTML=x?mkDetail(x):mkList();
+  }
+  document.querySelectorAll(".mk-body").forEach(function(el){
+    el.addEventListener("focusout",function(){if(!mkPend)return;setTimeout(function(){if(mkIn())return;mkPend=false;renderM()},600)});
+    el.addEventListener("click",function(e){
+      var t=e.target.closest("button");if(!t||!t.dataset.act||!mkGot)return;
+      var a=t.dataset.act;
+      if(a==="mOpen"){mkView=t.dataset.k;renderM();window.scrollTo(0,0);return}
+      if(a==="mBack"){mkView=null;renderM();window.scrollTo(0,0);return}
+      if(a==="mRecOpen"){rcNext=t.dataset.id;location.hash="#recepty";return}
+      if(a==="fAdd"){MK.fix.push({id:uid(),cat:t.dataset.cat,name:"",sum:"",per:"m"});mkSave();renderM();var ns=el.querySelectorAll(".f-name");if(ns.length)ns[ns.length-1].focus();return}
+      if(a==="fDel"){var id=t.closest(".mk-f").dataset.id,f=MK.fix.filter(function(z){return z.id===id})[0];if(!f)return;if((f.name||num(f.sum))&&!confirm("Zmazať náklad „"+(f.name||"")+"“?"))return;MK.fix=MK.fix.filter(function(z){return z!==f});mkSave();renderM();return}
+    });
+    el.addEventListener("change",function(e){
+      var i=e.target;if(!mkGot)return;
+      if(i.classList.contains("mk-in")){var k=i.dataset.k,s=i.value.trim();MK[k]=s===""?"":Math.max(0,num(s));mkSave();mkPend=false;renderM();return}
+      var fr=i.closest(".mk-f");
+      if(fr){var f=MK.fix.filter(function(z){return z.id===fr.dataset.id})[0];if(!f)return;
+        if(i.classList.contains("f-name"))f.name=i.value.trim();
+        else if(i.classList.contains("f-sum"))f.sum=i.value.trim()===""?"":Math.round(num(i.value)*100)/100;
+        else if(i.classList.contains("f-per"))f.per=i.value;
+        mkSave();mkPend=true;return}
+      var x=mkView&&mkRows().filter(function(z){return z.key===mkView})[0];if(!x)return;
+      if(i.classList.contains("m-rec")){if(i.value)x.v.rec=i.value;else delete x.v.rec;delete x.v.q;cnSave();mkPend=false;renderM();return}
+      if(i.classList.contains("m-q")){var q=num(i.value);if(q>0)x.v.q=q;else delete x.v.q;cnSave();mkPend=false;renderM();return}
+      if(i.classList.contains("m-min")){var r=mkRec(x.it,x.v);if(!r)return;var m=Math.round(num(i.value));if(m>0)r.min=m;else delete r.min;rcSave();mkPend=false;renderM();return}
+    });
   });
   /* ---- Záloha (Apps Script Dochadzka.gs zálohuje každú noc do Google Drive, stav v apps/zaloha) ---- */
   var ZS=null,zGot=false,zUn=null,zFiles=null,zErr="",zBusy="",ZOLD=7;
