@@ -38,11 +38,11 @@
  *  - odpracovaný deň = riadok s časom v stĺpci „Celkový čas“ (E), bez dovolenky/paragrafu
  *  - hodiny = súčet odpracovaných hodín
  *  - nedele = počet odpracovaných nedieľ
- *  - sobota / nedeľa = hodiny odpracované v sobotu / v nedeľu (okrem sviatkov),
+ *  - sobota / nedeľa = hodiny odpracované v sobotu / v nedeľu (aj keď je sviatok),
  *    príplatok (50 % / 100 %) sa nastavuje v appke
  *  - sviatok = hodiny odpracované vo sviatok; zoznam sviatkov mesiaca posiela appka
  *    (p.hol = čísla dní), bez neho sa berie zelená farba riadku
- *    (príplatok sa ráta len raz, aj keď sviatok padne na víkend)
+ *    (sviatok na víkend = víkendový aj sviatkový príplatok, sčítavajú sa)
  *  - dovolenka / paragraf = podľa poznámky (F); v ten deň sa neráta odpracovaný deň.
  *    Hodiny: číslo z poznámky (napr. „4h paragraf“), „pol“ alebo „1/2“ = 4 h,
  *    pri paragrafe inak čas zo stĺpca E, inak 8 h.
@@ -83,7 +83,7 @@ function handle_(p) {
   try {
     var t = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!t || p.token !== t) out = { ok: false, error: 'kluc' };
-    else if (p.action === 'ping') out = { ok: true, folder: folder_().getName(), ver: 5 };
+    else if (p.action === 'ping') out = { ok: true, folder: folder_().getName(), ver: 6 };
     else if (p.action === 'read') out = read_(p);
     else if (p.action === 'mail') out = mail_(p);
     else if (p.action === 'zalohaNow') out = zalohuj();
@@ -184,8 +184,8 @@ function read_(p) {
     res.days++;
     res.hours += h;
     if (dow === 0) res.sundays++;
-    if (isHol) res.hol += h;
-    else if (dow === 6) res.sat += h;
+    if (isHol) res.hol += h;          // sviatok + víkend = oba príplatky (§ 122 a § 122a/b ZP)
+    if (dow === 6) res.sat += h;
     else if (dow === 0) res.sunh += h;
   }
   if (!found) throw new Error('Na hárku „' + sh.getName() + '“ nie sú dni z ' + mon + '/' + year + '.');
