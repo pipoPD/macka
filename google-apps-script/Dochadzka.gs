@@ -40,7 +40,8 @@
  *  - nedele = počet odpracovaných nedieľ
  *  - sobota / nedeľa = hodiny odpracované v sobotu / v nedeľu (okrem sviatkov),
  *    príplatok (50 % / 100 %) sa nastavuje v appke
- *  - sviatok = hodiny odpracované v deň označený zelenou farbou
+ *  - sviatok = hodiny odpracované vo sviatok; zoznam sviatkov mesiaca posiela appka
+ *    (p.hol = čísla dní), bez neho sa berie zelená farba riadku
  *    (príplatok sa ráta len raz, aj keď sviatok padne na víkend)
  *  - dovolenka / paragraf = podľa poznámky (F); v ten deň sa neráta odpracovaný deň.
  *    Hodiny: číslo z poznámky (napr. „4h paragraf“), „pol“ alebo „1/2“ = 4 h,
@@ -82,7 +83,7 @@ function handle_(p) {
   try {
     var t = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!t || p.token !== t) out = { ok: false, error: 'kluc' };
-    else if (p.action === 'ping') out = { ok: true, folder: folder_().getName(), ver: 4 };
+    else if (p.action === 'ping') out = { ok: true, folder: folder_().getName(), ver: 5 };
     else if (p.action === 'read') out = read_(p);
     else if (p.action === 'mail') out = mail_(p);
     else if (p.action === 'zalohaNow') out = zalohuj();
@@ -155,6 +156,7 @@ function read_(p) {
   var rng = sh.getRange(2, 1, last - 1, 6);
   var vals = rng.getDisplayValues(), bgs = rng.getBackgrounds();
   var found = false;
+  var holList = Array.isArray(p.hol) ? p.hol.map(Number) : null;
   for (var i = 0; i < vals.length; i++) {
     var v = vals[i];
     var d = String(v[0]).trim().match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/);
@@ -164,18 +166,20 @@ function read_(p) {
     var dow = new Date(year, mon - 1, +d[1]).getDay(); // 0 = nedeľa, 6 = sobota
     var h = hours_(v[4]);
     var note = String(v[5] || '').trim();
-    var isHol = bgs[i].some(green_);
-    if (isHol) res.holDays.push(+d[1] + '.');
+    var isHol = holList ? holList.indexOf(+d[1]) >= 0 : bgs[i].some(green_);
     var low = note.toLowerCase();
     if (/paragraf|§|lekár|lekar/.test(low)) {
       res.par += noteHours_(note, h || 8);
+      if (isHol) res.holDays.push(+d[1] + '. paragraf');
       continue;
     }
     if (/dovolenk|\bdv\b|\d\s*dv\b/.test(low)) {
       res.vac += noteHours_(note, 8);
+      if (isHol) res.holDays.push(+d[1] + '. dovolenka');
       continue;
     }
     if (note) res.notes.push(+d[1] + '. ' + note);
+    if (isHol) res.holDays.push(+d[1] + '. ' + (h ? String(r2_(h)).replace('.', ',') + ' h' : 'voľno'));
     if (!h) continue;
     res.days++;
     res.hours += h;

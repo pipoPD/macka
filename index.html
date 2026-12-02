@@ -1458,13 +1458,24 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function vStamp(){return new Date().toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}
   function fN(n){return Number(n).toLocaleString("sk-SK",{maximumFractionDigits:2})}
   var VLOADK=["days","hours","sundays","sat","sunh","wkd","hol","vac","par"];
+  // Sviatky s príplatkom 100 % (§ 122 ZP): dni pracovného pokoja + 8. 5. a 15. 9. (v 2026 pracovné dni s príplatkom).
+  // 1. 9. a 17. 11. sú od 2025 bežné pracovné dni bez príplatku, 28. 10. nikdy nebol deň pracovného pokoja.
+  function vEaster(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+  function vSkHol(y){
+    var L=["01-01","01-06","05-01","05-08","07-05","08-29","09-15","11-01","12-24","12-25","12-26"];
+    if(y<2025)L.push("09-01","11-17");
+    var e=vEaster(y);
+    [-2,1].forEach(function(n){var x=new Date(e.getFullYear(),e.getMonth(),e.getDate()+n);L.push(String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"))});
+    return L;
+  }
+  function vHolDays(ym){var mm=ym.slice(5);return vSkHol(+ym.slice(0,4)).filter(function(k){return k.slice(0,2)===mm}).map(function(k){return +k.slice(3)})}
   function vLoadP(pid){
     var p=vPerson(pid);if(!p||vBusy[pid])return;
     if(!vGsOn()){alert("Najprv nastav Google dochádzku (záložka Ľudia, dole).");return}
     if(!p.sheet){alert("Pri osobe "+p.name+" doplň „Súbor dochádzky“ (záložka Ľudia) – presný názov Sheetu, napr. "+p.name+".");return}
     var ym=vMonth;
     vFlush();vBusy[pid]="load";renderV();
-    vApi({action:"read",file:p.sheet,ym:ym}).then(function(d){
+    vApi({action:"read",file:p.sheet,ym:ym,hol:vHolDays(ym)}).then(function(d){
       var e=vEntry(pid,ym);
       VLOADK.forEach(function(k){var v=num(d[k]);if(v)e[k]=v;else delete e[k]});
       e.imported=vStamp();
@@ -1474,7 +1485,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(d.par)msg+=", paragraf "+fN(d.par)+" h";
       toast(msg);
       var info=[];
-      if(d.holDays&&d.holDays.length)info.push("Sviatky (zelené dni): "+d.holDays.join(", ")+(d.hol?" – odpracované "+fN(d.hol)+" h":" – neodpracované"));
+      if(d.holDays&&d.holDays.length)info.push("Sviatky ("+fN(d.hol)+" h s príplatkom 100 %):\n"+d.holDays.join("\n"));
       if(d.notes&&d.notes.length)info.push("Poznámky, ktoré appka nepoužila (skontroluj):\n"+d.notes.join("\n"));
       if(info.length)alert(p.name+" – "+ymLabel(ym)+"\n\n"+info.join("\n\n"));
     }).catch(function(err){alert("Dochádzku sa nepodarilo načítať.\n"+err.message)}).then(function(){
