@@ -357,8 +357,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
 (function(){
   var routes={"":"home","recepty":"recepty","normy":"recepty","akcie":"akcie","vianoce-2026":"vianoce","akcie/vianoce-2026":"vianoce","normy/vianoce-2026":"vianoce","cennik":"cennik","cennik/torty":"cennik-torty","cennik/kolace":"cennik-kolace","cennik/napoje":"cennik-napoje","vyplaty":"vyplaty","naklady":"naklady","naklady/cukraren":"naklady-cukraren","naklady/firma":"naklady-firma","naklady/suroviny":"naklady-suroviny","naklady/marze":"naklady-marze","zaloha":"zaloha"};
   var ids=["home","recepty","akcie","vianoce","cennik","cennik-torty","cennik-kolace","cennik-napoje","vyplaty","naklady","naklady-cukraren","naklady-firma","naklady-suroviny","naklady-marze","zaloha"];
+  // obnovenie stránky (potiahnutie prstom) niekedy stratí #adresu – vráti sa na poslednú otvorenú sekciu
+  function ssGet(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}}
+  function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
   function show(){
     var h=(location.hash||"").replace("#","");
+    if(!show.done&&!h){var sv=ssGet("mt_route");if(sv&&routes[sv]){h=sv;try{history.replaceState(null,"","#"+sv)}catch(e){}}}
+    show.done=true;ssSet("mt_route",h);
     var t=routes[h]||"home";
     ids.forEach(function(id){document.getElementById(id).hidden=(id!==t)});
     if(t==="vianoce")render();
@@ -375,7 +380,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   window.addEventListener("hashchange",show);
 
   /* ---- Vianoce 2026 ---- */
-  var tab="boxes",editId=null,kGroup=null,kCake=null,kEd=false,S={cakes:[],boxes:[],orders:[],pair:105,rez:0,dph:0,done:false};
+  var tab=ssGet("mt_vtab")||"boxes",editId=null,kGroup=null,kCake=null,kEd=false,S={cakes:[],boxes:[],orders:[],pair:105,rez:0,dph:0,done:false};
   var gotCfg=false,gotOrders=false,lastCfg="",lastOrders={},seeding=false,started=false,unsubs=[],pending=false;
   var cfgOk=!!(firebaseConfig&&firebaseConfig.apiKey&&String(firebaseConfig.apiKey).indexOf("VLOZ")!==0);
   var app,auth,db,cfgRef,ordersCol;
@@ -716,7 +721,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   document.getElementById("vianoce").addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t)return;
-    if(t.dataset.tab){tab=t.dataset.tab;editId=null;kGroup=null;kCake=null;render();return}
+    if(t.dataset.tab){tab=t.dataset.tab;ssSet("mt_vtab",tab);editId=null;kGroup=null;kCake=null;render();return}
     var a=t.dataset.act;if(!a)return;
     var card=t.closest(".card"),id=card&&card.dataset.id;
     if(a==="kOpen"){kGroup=t.dataset.g;kCake=null;render();window.scrollTo(0,0);return}
