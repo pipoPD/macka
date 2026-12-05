@@ -687,7 +687,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<div class="card"><h3>Balenie krabičiek</h3>';
     S.boxes.forEach(function(b){var n=bq[b.id]||0;if(!n)return;h+='<div style="margin-top:8px"><strong>'+esc(b.name)+' – '+n+' ks</strong></div><table class="nw"><thead><tr><th>Koláč</th><th class="r">Do 1 krabičky</th><th class="r">Spolu</th></tr></thead><tbody>';
       b.comp.forEach(function(x){var c=cake(x.cakeId);h+='<tr><td>'+esc(c?c.name:"?")+'</td><td class="r">'+x.qty+' ks</td><td class="r">'+x.qty*n+' ks</td></tr>'});h+='</tbody></table>'});
-    h+='</div><div class="card"><h3>Nákupný zoznam</h3>'+shopTable(all)+'</div>';
+    h+='</div>';
     h+='<div class="card"><h3>Objednávky na výdaj</h3><table class="nw"><thead><tr><th></th><th>Zákazník</th><th>Obsah</th><th class="r">Cena</th></tr></thead><tbody>';
     S.orders.forEach(function(o){var it=[];o.lines.forEach(function(l){if(l.kind==="mix"){it.push('Mix × '+l.qty+(l.note?' ('+esc(l.note)+')':''));return}var c=l.kind==="box"?box(l.id):cake(l.id);if(c)it.push(esc(c.name)+' × '+l.qty)});
       h+='<tr><td class="ck">☐</td><td><strong>#'+o.no+' '+esc(o.name)+'</strong><div class="small">'+esc(o.contact||"")+'</div></td><td>'+it.join('<br>')+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+esc(o.note)+'</div>':'')+'</td><td class="r">'+eur(o.price||boxPrice(o.lines))+'</td></tr>'});
