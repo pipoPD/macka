@@ -658,8 +658,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       o.lines.forEach(function(l){if(l.kind==="mix")t.push([k,'Mix je zapísaný len textom („'+(l.note||'')+'“), prepíš ho na koláče.'])});
     });
     S.cakes.forEach(function(c){if(c.chk)t.push(['Koláč: '+c.name,c.chk])});
-    var noR=S.cakes.filter(function(c){return pc[c.id]&&!normOf(c).items.length}).map(function(c){return c.name}).sort(function(a,b){return a.localeCompare(b,"sk")});
-    if(noR.length)t.push(['Chýba recept s normou ('+noR.length+' koláčov)',noR.join(', ')+'. Bez normy appka nevie dávky ani suroviny.']);
     var noP=S.cakes.filter(function(c){return pc[c.id]&&normOf(c).items.length&&cakeCost(c).miss}).map(function(c){return c.name});
     if(noP.length)t.push(['Suroviny bez ceny',noP.join(', ')]);
     return t;
@@ -681,7 +679,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var sp=0,sb=0;
     h+='<div class="card"><h3>Pečenie</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Do krabičiek</th><th class="r">Navyše</th><th class="r">Spolu</th><th class="r">Dávky</th></tr></thead><tbody>';
     order.forEach(function(c){var n=pc[c.id]||0;if(!n)return;var nb=pb[c.id]||0,nm=normOf(c),d;sp+=n;sb+=nb;
-      if(!nm.items.length)d='<span class="warn">bez receptu</span>';
+      if(!nm.items.length)d='<span class="small">bez receptu</span>';
       else{var bt=batchOf(nm),x=n/bt;d=fmtN(Math.round(x*10)/10)+' → <strong>'+Math.ceil(x-1e-9)+'</strong><div class="small">'+bt+' ks/dávka</div>'}
       h+='<tr><td>'+esc(c.name)+(c.chk?' <span class="tag">overiť</span>':'')+'</td><td class="r">'+(nb||'')+'</td><td class="r">'+((n-nb)||'')+'</td><td class="r"><strong>'+n+'</strong></td><td class="r">'+d+'</td></tr>';
     });
