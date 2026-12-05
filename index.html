@@ -113,6 +113,10 @@ td.r,th.r{text-align:right}
 .warn{color:var(--berry);font-weight:700}
 .card.chk{border:2px solid var(--berry)}
 .vout table td,.vout table th{vertical-align:top}
+.vout table{font-size:.9rem;table-layout:auto}
+.vout td,.vout th{padding:6px 3px}
+.vout table.nw th.r{white-space:normal}
+.vout td{overflow-wrap:break-word}
 .vout .ck{font-size:1.2rem;line-height:1}
 @media print{
   body *{visibility:hidden}
@@ -677,20 +681,21 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var order=[];S.boxes.forEach(function(b){b.comp.forEach(function(x){var c=cake(x.cakeId);if(c&&order.indexOf(c)<0)order.push(c)})});
     S.cakes.filter(function(c){return order.indexOf(c)<0}).sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(c){order.push(c)});
     var sp=0,sb=0;
-    h+='<div class="card"><h3>Pečenie</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Do krabičiek</th><th class="r">Navyše</th><th class="r">Spolu</th><th class="r">Dávky</th></tr></thead><tbody>';
+    h+='<div class="card"><h3>Pečenie</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Spolu</th><th class="r">Dávky</th></tr></thead><tbody>';
     order.forEach(function(c){var n=pc[c.id]||0;if(!n)return;var nb=pb[c.id]||0,nm=normOf(c),d;sp+=n;sb+=nb;
       if(!nm.items.length)d='<span class="small">bez receptu</span>';
       else{var bt=batchOf(nm),x=n/bt;d=fmtN(Math.round(x*10)/10)+' → <strong>'+Math.ceil(x-1e-9)+'</strong><div class="small">'+bt+' ks/dávka</div>'}
-      h+='<tr><td>'+esc(c.name)+(c.chk?' <span class="tag">overiť</span>':'')+'</td><td class="r">'+(nb||'')+'</td><td class="r">'+((n-nb)||'')+'</td><td class="r"><strong>'+n+'</strong></td><td class="r">'+d+'</td></tr>';
+      var sub=[];if(nb)sub.push('krabičky '+nb);if(n-nb)sub.push('navyše '+(n-nb));
+      h+='<tr><td>'+esc(c.name)+(c.chk?' <span class="tag">overiť</span>':'')+'<div class="small">'+sub.join(' · ')+'</div></td><td class="r"><strong>'+n+'</strong></td><td class="r">'+d+'</td></tr>';
     });
-    h+='</tbody><tfoot><tr><td>Spolu</td><td class="r">'+sb+'</td><td class="r">'+(sp-sb)+'</td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.</div></div>';
+    h+='</tbody><tfoot><tr><td>Spolu<div class="small">krabičky '+sb+' · navyše '+(sp-sb)+'</div></td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.</div></div>';
     h+='<div class="card"><h3>Balenie krabičiek</h3>';
-    S.boxes.forEach(function(b){var n=bq[b.id]||0;if(!n)return;h+='<div style="margin-top:8px"><strong>'+esc(b.name)+' – '+n+' ks</strong></div><table class="nw"><thead><tr><th>Koláč</th><th class="r">Do 1 krabičky</th><th class="r">Spolu</th></tr></thead><tbody>';
+    S.boxes.forEach(function(b){var n=bq[b.id]||0;if(!n)return;h+='<div style="margin-top:8px"><strong>'+esc(b.name)+' – '+n+' ks</strong></div><table class="nw"><thead><tr><th>Koláč</th><th class="r">1 krabička</th><th class="r">Spolu</th></tr></thead><tbody>';
       b.comp.forEach(function(x){var c=cake(x.cakeId);h+='<tr><td>'+esc(c?c.name:"?")+'</td><td class="r">'+x.qty+' ks</td><td class="r">'+x.qty*n+' ks</td></tr>'});h+='</tbody></table>'});
     h+='</div>';
-    h+='<div class="card"><h3>Objednávky na výdaj</h3><table class="nw"><thead><tr><th></th><th>Zákazník</th><th>Obsah</th><th class="r">Cena</th></tr></thead><tbody>';
+    h+='<div class="card"><h3>Objednávky na výdaj</h3><table class="nw"><thead><tr><th></th><th>Zákazník a obsah</th><th class="r">Cena</th></tr></thead><tbody>';
     S.orders.forEach(function(o){var it=[];o.lines.forEach(function(l){if(l.kind==="mix"){it.push('Mix × '+l.qty+(l.note?' ('+esc(l.note)+')':''));return}var c=l.kind==="box"?box(l.id):cake(l.id);if(c)it.push(esc(c.name)+' × '+l.qty)});
-      h+='<tr><td class="ck">☐</td><td><strong>#'+o.no+' '+esc(o.name)+'</strong><div class="small">'+esc(o.contact||"")+'</div></td><td>'+it.join('<br>')+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+esc(o.note)+'</div>':'')+'</td><td class="r">'+eur(o.price||boxPrice(o.lines))+'</td></tr>'});
+      h+='<tr><td class="ck">☐</td><td><strong>#'+o.no+' '+esc(o.name)+'</strong>'+(o.contact?' <span class="small" style="white-space:nowrap">'+esc(o.contact)+'</span>':'')+'<div>'+it.join('<br>')+'</div>'+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+esc(o.note)+'</div>':'')+'</td><td class="r">'+eur(o.price||boxPrice(o.lines))+'</td></tr>'});
     h+='</tbody></table></div></div>';
     return h;
   }
