@@ -325,7 +325,6 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
       <button role="tab" data-tab="cakes">Koláče</button>
       <button role="tab" data-tab="orders">Objednávky</button>
       <button role="tab" data-tab="totals">Suroviny</button>
-      <button role="tab" data-tab="backup">Záloha</button>
     </div>
     <div id="v-body"></div>
   </section>
@@ -493,22 +492,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       var c=l.kind==="box"?box(l.id):cake(l.id);if(c)parts.push(c.name+" × "+l.qty);
     });
     var bp=o.price||boxPrice(o.lines);
-    return "Dobrý deň, potvrdzujeme Vašu objednávku z cukrárne Macka.: "+parts.join(", ")+"."+(bp?" Cena spolu: "+eur(bp)+" s DPH.":"")+" Odber 22. 12. poobede alebo 23. 12. doobeda, presný čas Vám upresníme týždeň pred Vianocami. Ďakujeme!";
-  }
-  function viewBackup(){
-    var last="";try{last=localStorage.getItem("mt_last_backup")||""}catch(e){}
-    var h='<div class="card"><h3>Záloha údajov</h3><div class="small">Údaje sú uložené online a zdieľané medzi zariadeniami. Pre istotu si raz za čas stiahni zálohu do súboru.</div><div class="small" style="margin-top:8px">'+(last?'Posledná záloha stiahnutá na tomto zariadení: '+esc(last):'Na tomto zariadení si zálohu ešte nestiahol.')+'</div><div class="form"><button class="btn" data-act="backup">Stiahnuť zálohu</button></div></div>';
-    h+='<div class="card"><h3>Obnoviť zo zálohy</h3><div class="small">Nahradí všetky aktuálne údaje obsahom súboru so zálohou.</div><div class="form"><input type="file" id="restoreFile" accept="application/json,.json"></div></div>';
-    return h;
-  }
-  function doBackup(){
-    var d={app:"mackine-torty",exported:new Date().toISOString(),pair:S.pair,rez:S.rez||0,dph:S.dph||0,cakes:S.cakes,boxes:S.boxes,orders:S.orders,suroviny:SR.items};
-    var blob=new Blob([JSON.stringify(d,null,1)],{type:"application/json"});
-    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    a.download="mackine-torty-zaloha-"+new Date().toISOString().slice(0,10)+".json";
-    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-    try{localStorage.setItem("mt_last_backup",new Date().toLocaleString("sk-SK"))}catch(e){}
-    render();
+    return "Dobrý deň, potvrdzujeme Vašu objednávku z cukrárne Macka.: "+parts.join(", ")+"."+(bp?" Cena spolu: "+eur(bp)+" s DPH.":"")+" "+(/odber/i.test(o.note||"")?String(o.note).trim().replace(/[.!]*$/,".")+" Presný čas Vám upresníme.":"Odber 22. 12. poobede alebo 23. 12. doobeda, presný čas Vám upresníme týždeň pred Vianocami.")+" Ďakujeme!";
   }
   function viewBoxes(){
     var h='';
@@ -645,7 +629,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function render(){
     document.getElementById("vDoneBtn").textContent=S.done?"Akcia je ukončená · Znova otvoriť":"Ukončiť akciu";
     document.querySelectorAll("#vianoce .tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===tab)});
-    document.getElementById("v-body").innerHTML=!ready()?'<div class="empty">Načítavam údaje…</div>':tab==="boxes"?viewBoxes():tab==="cakes"?viewCakes():tab==="orders"?viewOrders():tab==="backup"?viewBackup():viewTotals();
+    document.getElementById("v-body").innerHTML=!ready()?'<div class="empty">Načítavam údaje…</div>':tab==="boxes"?viewBoxes():tab==="cakes"?viewCakes():tab==="orders"?viewOrders():viewTotals();
   }
   document.getElementById("vianoce").addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t)return;
@@ -655,7 +639,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(a==="kOpen"){kGroup=t.dataset.g;kCake=null;render();window.scrollTo(0,0);return}
     if(a==="kCake"){kCake=t.dataset.c;kEd=false;render();window.scrollTo(0,0);return}
     if(a==="kBack"){kEd=false;if(kCake)kCake=null;else kGroup=null;render();window.scrollTo(0,0);return}
-    if(a==="backup"){doBackup();return}
     if(a==="vDone"){if(!ready())return;if(!S.done&&!confirm("Ukončiť akciu Vianoce 2026? Presunie sa medzi ukončené, údaje ostanú."))return;S.done=!S.done;save();render();toast(S.done?"Akcia ukončená":"Akcia znova otvorená");return}
     else if(a==="delCake"){
       if(inBox(id)){alert("Tento koláč je súčasťou krabičky, nedá sa zmazať.");return}
@@ -688,21 +671,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(e.target.id==="vRez"){S.rez=+e.target.value||0;save();render();return}
     if(e.target.id==="vDph"){var dv=num(e.target.value);S.dph=dv>0&&dv<100?dv:0;save();render();return}
     if(e.target.classList.contains("c-rec")){var rk=cake(e.target.closest(".card").dataset.id);if(rk){if(e.target.value)rk.recId=e.target.value;else delete rk.recId;save();render()}return}
-    if(e.target.id!=="restoreFile")return;
-    var f=e.target.files[0];if(!f)return;
-    var r=new FileReader();
-    r.onload=function(){
-      try{
-        var d=JSON.parse(r.result);
-        if(!d||!Array.isArray(d.cakes)||!Array.isArray(d.boxes)||!Array.isArray(d.orders))throw new Error("zlý súbor");
-        if(!confirm("Obnoviť zo zálohy? Aktuálne údaje sa nahradia ("+d.orders.length+" objednávok)."))return;
-        d.orders.forEach(function(o,i){if(!o.id)o.id="r"+i+uid()});
-        S.cakes=d.cakes;S.boxes=d.boxes;S.pair=d.pair||105;S.rez=d.rez||0;S.dph=d.dph||0;S.orders=d.orders;editId=null;
-        if(Array.isArray(d.suroviny)&&srGot){SR.items=d.suroviny;srSave()}
-        save();render();toast("Obnovené zo zálohy");
-      }catch(err){toast("Súbor so zálohou sa nepodarilo načítať")}
-    };
-    r.readAsText(f);
   });
   document.getElementById("v-body").addEventListener("toggle",function(e){if(e.target.classList&&e.target.classList.contains("kedit"))kEd=e.target.open},true);
   document.getElementById("v-body").addEventListener("focusout",function(){
