@@ -537,6 +537,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       var pr=o.price||boxPrice(o.lines);
       h+='<div class="card" data-id="'+o.id+'"><div class="line" style="border:0"><h3>#'+o.no+' '+esc(o.name)+'</h3><span><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div><div class="small">'+esc(o.contact)+'</div><div>'+ls+'</div>'+(o.note?'<div class="small">Poznámka: '+esc(o.note)+'</div>':'')+(pr?'<div class="small">Cena spolu: '+eur(pr)+' s DPH</div>':'')+(phone(o.contact)?'<div class="form"><a class="btn" href="sms:'+phone(o.contact)+'?&body='+encodeURIComponent(smsText(o))+'">Poslať SMS</a></div>':'')+'</div>';
     });
+    h+='<div class="card"><h3>Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></div>';
     return h;
   }
   function viewCakeList(){
@@ -670,6 +671,27 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   document.getElementById("vianoce").addEventListener("change",function(e){
     if(e.target.id==="vRez"){S.rez=+e.target.value||0;save();render();return}
     if(e.target.id==="vDph"){var dv=num(e.target.value);S.dph=dv>0&&dv<100?dv:0;save();render();return}
+    if(e.target.id==="ordFile"){
+      var of=e.target.files[0],oi=e.target;if(!of)return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var d=JSON.parse(fr.result),arr=Array.isArray(d)?d:d&&d.orders;if(!Array.isArray(arr))throw new Error("zlý súbor");
+          function okey(o){return cnPlain(String(o.name||"").trim())+"|"+String(o.contact||"").replace(/\D/g,"").slice(-9)}
+          var have={};S.orders.forEach(function(o){have[okey(o)]=1});
+          var add=arr.filter(function(o){if(!o||!o.name||!Array.isArray(o.lines)||!o.lines.length||have[okey(o)])return false;have[okey(o)]=1;return true});
+          if(!add.length){oi.value="";toast("Nič nové, všetky objednávky už v appke sú");return}
+          if(!confirm("Pridať "+add.length+" objednávok?"+(arr.length>add.length?" ("+(arr.length-add.length)+" už v appke je, preskočia sa.)":""))){oi.value="";return}
+          var mx=0;S.orders.forEach(function(o){if(o.no>mx)mx=o.no});
+          add.forEach(function(o){
+            var ls=o.lines.filter(function(l){return l&&/^(box|mix|cake)$/.test(l.kind)&&Math.round(num(l.qty))>0}).map(function(l){var x={kind:l.kind,id:String(l.id),qty:Math.round(num(l.qty))};if(l.kind==="mix")x.note=String(l.note||"").trim();return x});
+            S.orders.push({id:uid(),no:++mx,name:String(o.name).trim(),contact:String(o.contact||"").trim(),lines:ls,price:num(o.price),note:String(o.note||"").trim()});
+          });
+          save();render();toast("Pridané objednávky: "+add.length);
+        }catch(err){oi.value="";toast("Súbor s objednávkami sa nepodarilo načítať")}
+      };
+      fr.readAsText(of);return;
+    }
     if(e.target.classList.contains("c-rec")){var rk=cake(e.target.closest(".card").dataset.id);if(rk){if(e.target.value)rk.recId=e.target.value;else delete rk.recId;save();render()}return}
   });
   document.getElementById("v-body").addEventListener("toggle",function(e){if(e.target.classList&&e.target.classList.contains("kedit"))kEd=e.target.open},true);
