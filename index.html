@@ -618,9 +618,18 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='</table><div class="small">Všetko bez DPH, len suroviny (bez práce, obalov a energií). Predaj = cena krabičky s DPH prepočítaná na cenu bez DPH.'+(S.dph?'':' <span class="warn">Zadaj DPH na predaj, inak sa počíta s cenou s DPH.</span>')+(miss?' <span class="warn">Niektoré suroviny nemajú cenu, náklad je preto nižší.</span>':'')+'</div></div>';
     return h;
   }
+  // koláč s mixOf (napr. Makrónka mix) sa na pečenie rozdelí rovnomerne medzi koláče v mixOf; vráti {pc, mix:{id:ks z mixov}}
+  function bake(pc){
+    var o={},mx={};Object.keys(pc).forEach(function(k){o[k]=pc[k]});
+    S.cakes.forEach(function(c){var n=o[c.id]||0,ids=(c.mixOf||[]).filter(function(i){return i!==c.id&&cake(i)});if(!n||!ids.length)return;
+      delete o[c.id];var b=Math.floor(n/ids.length),r=n-b*ids.length;
+      ids.forEach(function(i,j){var q=b+(j<r?1:0);if(!q)return;o[i]=(o[i]||0)+q;mx[i]=(mx[i]||0)+q});
+    });
+    return {pc:o,mix:mx};
+  }
   function allLines(){var a=[];S.orders.forEach(function(o){a=a.concat(o.lines)});return a}
   function shopTable(all){
-    var pcs=pieces(all),tot={},rf=1+(S.rez||0)/100,h='';
+    var pcs=bake(pieces(all)).pc,tot={},rf=1+(S.rez||0)/100,h='';
     S.cakes.forEach(function(c){var n=pcs[c.id]||0;if(!n)return;var nm=normOf(c),f=n/batchOf(nm);nm.items.forEach(function(it){
       var b=BASE[it.unit]||[it.unit,1],g=ingOf(it),qi=qtyIn(it,g),ok=qi!==null;
       var k=ok?"i:"+g.id:"n:"+cnPlain(it.name.trim())+"|"+b[0];
@@ -647,7 +656,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function viewTotals(){
     var rz='<div class="form" style="align-items:center"><span class="small">Rezerva na straty</span><select id="vRez">'+[0,5,10].map(function(v){return '<option value="'+v+'"'+((S.rez||0)===v?' selected':'')+'>'+v+' %</option>'}).join("")+'</select></div>';
     if(!S.orders.length)return '<div class="empty"><strong>Zatiaľ nie je z čoho počítať.</strong>Pridaj objednávky a tu sa zobrazí, koľko ktorej suroviny treba a za koľko.</div>'+viewMargin();
-    var all=allLines(),pcs=pieces(all),bq=boxQty(all),mixQ=0,ex=0;
+    var all=allLines(),pcs=bake(pieces(all)).pc,bq=boxQty(all),mixQ=0,ex=0;
     all.forEach(function(l){if(l.kind==="mix")mixQ+=l.qty;else if(l.kind==="cake")ex+=l.qty});
     var h='<div class="card"><h3>Krabičky</h3><table>';
     S.boxes.forEach(function(b){h+='<tr><td>'+esc(b.name)+'</td><td class="r">'+(bq[b.id]||0)+' ks</td></tr>'});
@@ -673,7 +682,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function viewOut(){
     if(!S.orders.length)return '<div class="empty"><strong>Zatiaľ žiadne objednávky.</strong></div>';
-    var all=allLines(),pc=pieces(all),pb=pieces(all.filter(function(l){return l.kind==="box"})),bq=boxQty(all),td=todo(),ex=0,sum=0;
+    var all=allLines(),bk=bake(pieces(all)),pc=bk.pc,pb=pieces(all.filter(function(l){return l.kind==="box"})),bq=boxQty(all),td=todo(),ex=0,sum=0;
     all.forEach(function(l){if(l.kind!=="box")ex+=l.qty});
     S.orders.forEach(function(o){sum+=o.price||boxPrice(o.lines)});
     function tr(a,b){return '<tr><td>'+a+'</td><td class="r">'+b+'</td></tr>'}
@@ -690,10 +699,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     order.forEach(function(c){var n=pc[c.id]||0;if(!n)return;var nb=pb[c.id]||0,nm=normOf(c),d;sp+=n;sb+=nb;
       if(!nm.items.length)d='<span class="small">bez receptu</span>';
       else{var bt=batchOf(nm),x=n/bt;d=fmtN(Math.round(x*10)/10)+' → <strong>'+Math.ceil(x-1e-9)+'</strong><div class="small">'+bt+' ks/dávka</div>'}
-      var sub=[];if(nb)sub.push('krabičky '+nb);if(n-nb)sub.push('navyše '+(n-nb));
+      var sub=[],nx=bk.mix[c.id]||0;if(nb)sub.push('krabičky '+nb);if(n-nb-nx)sub.push('navyše '+(n-nb-nx));if(nx)sub.push('z mixu '+nx);
       h+='<tr><td>'+esc(c.name)+(c.chk?' <span class="tag">overiť</span>':'')+'<div class="small">'+sub.join(' · ')+'</div></td><td class="r"><strong>'+n+'</strong></td><td class="r">'+d+'</td></tr>';
     });
-    h+='</tbody><tfoot><tr><td>Spolu<div class="small">krabičky '+sb+' · navyše '+(sp-sb)+'</div></td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.</div></div>';
+    h+='</tbody><tfoot><tr><td>Spolu<div class="small">krabičky '+sb+' · navyše '+(sp-sb)+'</div></td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.'+(S.cakes.some(function(c){return (c.mixOf||[]).length})?' Mixy (napr. makrónky, tartaletky) sú rozdelené rovnomerne medzi druhy.':'')+'</div></div>';
     h+='<div class="card"><h3>Balenie krabičiek</h3>';
     S.boxes.forEach(function(b){var n=bq[b.id]||0;if(!n)return;h+='<div style="margin-top:8px"><strong>'+esc(b.name)+' – '+n+' ks</strong></div><table class="nw"><thead><tr><th>Koláč</th><th class="r">1 krabička</th><th class="r">Spolu</th></tr></thead><tbody>';
       b.comp.forEach(function(x){var c=cake(x.cakeId);h+='<tr><td>'+esc(c?c.name:"?")+'</td><td class="r">'+x.qty+' ks</td><td class="r">'+x.qty*n+' ks</td></tr>'});h+='</tbody></table>'});
@@ -784,13 +793,19 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
           var d=JSON.parse(fr.result);
           if(d&&d.prevod){
             var pcs0=Array.isArray(d.cakes)?d.cakes:[],pos=Array.isArray(d.orders)?d.orders:[],nc=0,no=0,skip=[];
-            if(!confirm("Previesť mix na koláče? Pridá chýbajúce koláče ("+pcs0.length+" v súbore) a upraví "+pos.length+" objednávok.")){oi.value="";return}
-            pcs0.forEach(function(c){var ex=cake(c.id);if(ex){if(c.chk&&!ex.chk)ex.chk=String(c.chk)}else{var nc0={id:String(c.id),name:String(c.name),items:[]};if(c.chk)nc0.chk=String(c.chk);S.cakes.push(nc0);nc++}});
+            if(!confirm("Upraviť koláče a objednávky podľa súboru? ("+pcs0.length+" koláčov, "+pos.length+" objednávok v súbore)")){oi.value="";return}
+            var nu=0;
+            pcs0.forEach(function(c){var ex=cake(c.id);
+              if(c.del)return;
+              if(c.upd){if(!ex)return;if(c.name)ex.name=String(c.name);if("chk" in c){if(c.chk)ex.chk=String(c.chk);else delete ex.chk}if("mixOf" in c){if(Array.isArray(c.mixOf)&&c.mixOf.length)ex.mixOf=c.mixOf.map(String);else delete ex.mixOf}nu++;return}
+              if(ex){if(c.chk&&!ex.chk)ex.chk=String(c.chk)}else{var nc0={id:String(c.id),name:String(c.name),items:[]};if(c.chk)nc0.chk=String(c.chk);S.cakes.push(nc0);nc++}});
             pos.forEach(function(x){var o=S.orders.filter(function(y){return y.id===x.id})[0];
+              if(o&&ser(o.lines)===ser(x.to)&&(x.note===undefined||(o.note||"")===x.note))return;
               if(!o||ser(o.lines)!==ser(x.from)||(x.fromNote!==undefined&&(o.note||"")!==x.fromNote)){skip.push(o?"#"+o.no:String(x.id));return}
               o.lines=x.to;if(x.note!==undefined)o.note=x.note;no++});
+            pcs0.forEach(function(c){var ex=c.del&&cake(c.id);if(ex&&!inBox(ex.id)&&!S.orders.some(function(o){return o.lines.some(function(l){return l.kind==="cake"&&l.id===ex.id})})){S.cakes=S.cakes.filter(function(x){return x!==ex});nu++}});
             oi.value="";save();render();
-            alert("Prevedené objednávky: "+no+", nové koláče: "+nc+(skip.length?". Preskočené (medzičasom zmenené, uprav ručne): "+skip.join(", "):"."));
+            alert("Upravené objednávky: "+no+", nové koláče: "+nc+", upravené koláče: "+nu+(skip.length?". Preskočené (medzičasom zmenené, uprav ručne): "+skip.join(", "):"."));
             return;
           }
           var arr=Array.isArray(d)?d:d&&d.orders;if(!Array.isArray(arr))throw new Error("zlý súbor");
