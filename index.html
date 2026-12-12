@@ -118,6 +118,9 @@ td.r,th.r{text-align:right}
 .vout table.nw th.r{white-space:normal}
 .vout td{overflow-wrap:break-word}
 .vout .ck{font-size:1.2rem;line-height:1}
+.vout details.pg summary{cursor:pointer}
+.vout details.pg table{margin-top:4px;font-size:.85rem}
+.vout details.pg td{padding:3px 6px 3px 0;border:0}
 @media print{
   body *{visibility:hidden}
   #vOut,#vOut *{visibility:visible}
@@ -715,19 +718,26 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+=tr('Koláče navyše (mix)',ex+' ks')+tr('Tržby spolu s DPH',eur(sum))+'</table></div>';
     var order=[];S.boxes.forEach(function(b){b.comp.forEach(function(x){var c=cake(x.cakeId);if(c&&order.indexOf(c)<0)order.push(c)})});
     S.cakes.filter(function(c){return order.indexOf(c)<0}).sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(c){order.push(c)});
-    var sp=0,sb=0;
-    h+='<div class="card"><h3>Pečenie</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Spolu</th><th class="r">Dávky</th></tr></thead><tbody>';
-    order.forEach(function(c){var n=pc[c.id]||0;if(!n)return;var nb=pb[c.id]||0,nm=normOf(c),d;sp+=n;sb+=nb;
+    var sp=0,sb=0,bxc=order.filter(function(c){return inBox(c.id)}),oth=order.filter(function(c){return !inBox(c.id)&&pc[c.id]});
+    h+='<div class="card"><h3>Pečenie – koláče z krabičiek</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Spolu</th><th class="r">Dávky</th></tr></thead><tbody>';
+    bxc.forEach(function(c){var n=pc[c.id]||0;if(!n)return;var nb=pb[c.id]||0,nm=normOf(c),d;sp+=n;sb+=nb;
       if(!nm.items.length)d='<span class="small">bez receptu</span>';
       else{var bt=batchOf(nm),x=n/bt;d=fmtN(Math.round(x*10)/10)+' → <strong>'+Math.ceil(x-1e-9)+'</strong><div class="small">'+bt+' ks/dávka</div>'}
       var sub=[],nx=bk.mix[c.id]||0;if(nb)sub.push('krabičky '+nb);if(n-nb-nx)sub.push('navyše '+(n-nb-nx));if(nx)sub.push('z mixu '+nx);
       h+='<tr><td>'+esc(c.name)+(c.chk?' <span class="tag">overiť</span>':'')+'<div class="small">'+sub.join(' · ')+'</div></td><td class="r"><strong>'+n+'</strong></td><td class="r">'+d+'</td></tr>';
     });
-    h+='</tbody><tfoot><tr><td>Spolu<div class="small">krabičky '+sb+' · navyše '+(sp-sb)+'</div></td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.'+(Object.keys(st).length?' Krabičky vrátane zásoby.':'')+(S.cakes.some(function(c){return (c.mixOf||[]).length})?' Mixy (napr. makrónky, tartaletky) sú rozdelené rovnomerne medzi druhy.':'')+'</div></div>';
-    h+='<div class="card"><h3>Balenie krabičiek</h3>';
-    S.boxes.forEach(function(b){var n=(bq[b.id]||0)+(st[b.id]||0);if(!n)return;h+='<div style="margin-top:8px"><strong>'+esc(b.name)+' – '+n+' ks</strong>'+(st[b.id]?' <span class="small">(objednané '+(bq[b.id]||0)+' + do zásoby '+st[b.id]+')</span>':'')+'</div><table class="nw"><thead><tr><th>Koláč</th><th class="r">1 krabička</th><th class="r">Spolu</th></tr></thead><tbody>';
-      b.comp.forEach(function(x){var c=cake(x.cakeId);h+='<tr><td>'+esc(c?c.name:"?")+'</td><td class="r">'+x.qty+' ks</td><td class="r">'+x.qty*n+' ks</td></tr>'});h+='</tbody></table>'});
-    h+='</div>';
+    h+='</tbody><tfoot><tr><td>Spolu<div class="small">krabičky '+sb+' · navyše '+(sp-sb)+'</div></td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.'+(Object.keys(st).length?' Krabičky vrátane zásoby.':'')+'</div></div>';
+    if(oth.length){
+      var GR=[["Makrónky",/makron/],["Tartaletky",/tartalet/],["Laskonky",/laskonk/],["Cheesecake",/cheesecake/]],rows={},so=0;
+      oth.forEach(function(c){var n=pc[c.id],k=cnPlain(c.name),g=GR.filter(function(x){return x[1].test(k)})[0],key=g?g[0]:c.name;so+=n;
+        var r=rows[key]=rows[key]||{name:key,n:0,it:[],grp:!!g,chk:false};r.n+=n;r.it.push(c);if(c.chk)r.chk=true});
+      h+='<div class="card"><h3>Pečenie – ostatné koláče</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Spolu</th></tr></thead><tbody>';
+      Object.keys(rows).sort(function(a,b){return a.localeCompare(b,"sk")}).forEach(function(k){var r=rows[k],tg=r.chk?' <span class="tag">overiť</span>':'';
+        if(r.grp)h+='<tr><td><details class="pg"><summary><strong>'+esc(r.name)+'</strong>'+tg+' <span class="small">('+r.it.length+(r.it.length<5?' druhy':' druhov')+')</span></summary><table>'+r.it.sort(function(a,b){return pc[b.id]-pc[a.id]}).map(function(c){return '<tr><td>'+esc(c.name)+'</td><td class="r">'+pc[c.id]+' ks</td></tr>'}).join("")+'</table></details></td><td class="r"><strong>'+r.n+'</strong></td></tr>';
+        else h+='<tr><td>'+esc(r.name)+tg+'</td><td class="r"><strong>'+r.n+'</strong></td></tr>';
+      });
+      h+='</tbody><tfoot><tr><td>Spolu</td><td class="r">'+so+'</td></tr></tfoot></table><div class="small">Skupinu rozklikni pre jednotlivé druhy.'+(S.cakes.some(function(c){return (c.mixOf||[]).length})?' Mixy (napr. makrónky, tartaletky) sú rozdelené rovnomerne medzi druhy.':'')+'</div></div>';
+    }
     h+='<div class="card"><h3>Objednávky na výdaj</h3><table class="nw"><thead><tr><th></th><th>Zákazník a obsah</th><th class="r">Cena</th></tr></thead><tbody>';
     S.orders.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),"sk")}).forEach(function(o){var it=[];o.lines.forEach(function(l){if(l.kind==="mix"){it.push('Mix × '+l.qty+(l.note?' ('+esc(l.note)+')':''));return}var c=l.kind==="box"?box(l.id):cake(l.id);if(c)it.push(esc(c.name)+' × '+l.qty)});
       h+='<tr><td class="ck">☐</td><td><strong>#'+o.no+' '+esc(o.name)+'</strong>'+(o.contact?' <span class="small" style="white-space:nowrap">'+esc(o.contact)+'</span>':'')+'<div>'+it.join('<br>')+'</div>'+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+esc(o.note)+'</div>':'')+'</td><td class="r">'+eur(o.price||boxPrice(o.lines))+'</td></tr>'});
@@ -778,7 +788,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       else document.querySelector("#v-body .o-cks").insertAdjacentHTML("beforeend",ckRow(cid,cn,qn||"",nw));
       sel.value="";document.getElementById("oCkQ").value="";return;
     }
-    else if(a==="print"){window.print();return}
+    else if(a==="print"){document.querySelectorAll("#vOut details").forEach(function(d){d.open=true});window.print();return}
     else if(a==="kChkOk"){var kk=cake(id);if(kk)delete kk.chk}
     else if(a==="kRen"){var kn=document.getElementById("kName").value.trim(),kr2=cake(id);if(!kn||!kr2)return;if(cakeByName(kn)&&cakeByName(kn)!==kr2){alert("Koláč s takým názvom už existuje.");return}kr2.name=kn;toast("Premenované")}
     else if(a==="addOrder"){
