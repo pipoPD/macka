@@ -728,13 +728,17 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     });
     h+='</tbody><tfoot><tr><td>Spolu<div class="small">krabičky '+sb+' · navyše '+(sp-sb)+'</div></td><td class="r">'+sp+'</td><td></td></tr></tfoot></table><div class="small">Dávky = kusy ÷ počet kusov z dávky podľa receptu, tučne zaokrúhlené nahor. Kusy sú bez rezervy na straty.'+(Object.keys(st).length?' Krabičky vrátane zásoby.':'')+'</div></div>';
     if(oth.length){
+      var who=function(c){var m={};S.orders.forEach(function(o){o.lines.forEach(function(l){if(l.kind!=="cake")return;var x=cake(l.id),k;
+          if(l.id===c.id)k=o.name+"|";else if(x&&(x.mixOf||[]).indexOf(c.id)>=0)k=o.name+"|mix";else return;m[k]=(m[k]||0)+l.qty})});
+        var a=Object.keys(m).sort(function(x,y){return x.localeCompare(y,"sk")}).map(function(k){var p=k.split("|");return esc(p[0])+(p[1]?' (mix '+m[k]+')':' '+m[k])});
+        return a.length?'<div class="small">'+a.join(', ')+'</div>':''};
       var GR=[["Makrónky",/makron/],["Tartaletky",/tartalet/],["Laskonky",/laskonk/],["Cheesecake",/cheesecake/]],rows={},so=0;
       oth.forEach(function(c){var n=pc[c.id],k=cnPlain(c.name),g=GR.filter(function(x){return x[1].test(k)})[0],key=g?g[0]:c.name;so+=n;
         var r=rows[key]=rows[key]||{name:key,n:0,it:[],grp:!!g,chk:false};r.n+=n;r.it.push(c);if(c.chk)r.chk=true});
       h+='<div class="card"><h3>Pečenie – ostatné koláče</h3><table class="nw"><thead><tr><th>Koláč</th><th class="r">Spolu</th></tr></thead><tbody>';
       Object.keys(rows).sort(function(a,b){return a.localeCompare(b,"sk")}).forEach(function(k){var r=rows[k],tg=r.chk?' <span class="tag">overiť</span>':'';
-        if(r.grp)h+='<tr><td><details class="pg"><summary><strong>'+esc(r.name)+'</strong>'+tg+' <span class="small">('+r.it.length+(r.it.length<5?' druhy':' druhov')+')</span></summary><table>'+r.it.sort(function(a,b){return pc[b.id]-pc[a.id]}).map(function(c){return '<tr><td>'+esc(c.name)+'</td><td class="r">'+pc[c.id]+' ks</td></tr>'}).join("")+'</table></details></td><td class="r"><strong>'+r.n+'</strong></td></tr>';
-        else h+='<tr><td>'+esc(r.name)+tg+'</td><td class="r"><strong>'+r.n+'</strong></td></tr>';
+        if(r.grp)h+='<tr><td><details class="pg"><summary><strong>'+esc(r.name)+'</strong>'+tg+' <span class="small">('+r.it.length+(r.it.length<5?' druhy':' druhov')+')</span></summary><table>'+r.it.sort(function(a,b){return pc[b.id]-pc[a.id]}).map(function(c){return '<tr><td>'+esc(c.name)+who(c)+'</td><td class="r">'+pc[c.id]+' ks</td></tr>'}).join("")+'</table></details></td><td class="r"><strong>'+r.n+'</strong></td></tr>';
+        else h+='<tr><td>'+esc(r.name)+tg+who(r.it[0])+'</td><td class="r"><strong>'+r.n+'</strong></td></tr>';
       });
       h+='</tbody><tfoot><tr><td>Spolu</td><td class="r">'+so+'</td></tr></tfoot></table><div class="small">Skupinu rozklikni pre jednotlivé druhy.'+(S.cakes.some(function(c){return (c.mixOf||[]).length})?' Mixy (napr. makrónky, tartaletky) sú rozdelené rovnomerne medzi druhy.':'')+'</div></div>';
     }
