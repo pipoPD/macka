@@ -118,6 +118,8 @@ td.r,th.r{text-align:right}
 .vout table.nw th.r{white-space:normal}
 .vout td{overflow-wrap:break-word}
 .vout .ck{font-size:1.2rem;line-height:1}
+tr.ingby td{padding:4px 8px 10px 14px;font-size:.88rem;border-top:0}
+.ingt{cursor:pointer}.ingt:before{content:"▸ ";color:var(--berry)}.ingt.on:before{content:"▾ "}
 .vout details.pg summary{cursor:pointer}
 .vout details.pg table{margin-top:4px;font-size:.85rem}
 .vout details.pg td{padding:3px 6px 3px 0;border:0}
@@ -657,7 +659,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     S.cakes.forEach(function(c){var n=pcs[c.id]||0;if(!n)return;var nm=normOf(c),f=n/batchOf(nm);nm.items.forEach(function(it){
       var b=BASE[it.unit]||[it.unit,1],g=ingOf(it),qi=qtyIn(it,g),ok=qi!==null;
       var k=ok?"i:"+g.id:"n:"+cnPlain(it.name.trim())+"|"+b[0];
-      tot[k]=tot[k]||{name:ok?g.name:it.name.trim(),unit:ok?UF[g.unit][0]:b[0],q:0,g:ok?g:null};tot[k].q+=(ok?qi:num(it.qty)*b[1])*f;
+      tot[k]=tot[k]||{name:ok?g.name:it.name.trim(),unit:ok?UF[g.unit][0]:b[0],q:0,g:ok?g:null,by:{}};var aq=(ok?qi:num(it.qty)*b[1])*f;tot[k].q+=aq;tot[k].by[c.id]=(tot[k].by[c.id]||0)+aq;
     })});
     var keys=Object.keys(tot).sort(function(a,b){return tot[a].name.localeCompare(tot[b].name,"sk")});
     var noR=S.cakes.filter(function(c){return pcs[c.id]&&!normOf(c).items.length}).length;
@@ -670,7 +672,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(g&&g.pack>0){var pk=Math.ceil(q/(g.pack*UF[g.unit][1])-1e-9);buy=pk+' × '+fmtN(g.pack)+' '+g.unit;
         if(g.price>0){cost=e2(pk*g.price);sum+=pk*g.price;exact+=q*unitCost(g)}else noP++}
       else noP++;
-      h+='<tr><td>'+esc(r.name)+'<div class="small">kúpiť '+buy+(g&&g.sup?' · '+esc(g.sup):'')+'</div></td><td class="r">'+fmt(q,r.unit)+'</td><td class="r">'+cost+'</td></tr>';
+      var bys=Object.keys(r.by).sort(function(a,b){return r.by[b]-r.by[a]}).map(function(id){var kc=cake(id);return '<div>'+esc(kc?kc.name:id)+' – '+fmt(r.by[id]*rf,r.unit)+'</div>'}).join("");
+      h+='<tr><td><span class="ingt">'+esc(r.name)+'</span><div class="small">kúpiť '+buy+(g&&g.sup?' · '+esc(g.sup):'')+'</div></td><td class="r">'+fmt(q,r.unit)+'</td><td class="r">'+cost+'</td></tr><tr class="ingby" hidden><td colspan="3"><div class="small">V koláčoch:</div>'+bys+'</td></tr>';
     });
     h+='</tbody><tfoot><tr><td colspan="2">Nákup spolu bez DPH</td><td class="r">'+e2(sum)+'</td></tr></tfoot></table>';
     h+='<div class="small">Spotreba surovín v cene: '+e2(exact)+' (bez zvyšku z balení).'+(S.rez?' Vrátane rezervy na straty '+S.rez+' %.':'')+'</div>';
@@ -871,6 +874,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var o=S.orders.filter(function(x){return x.id===a.dataset.sms})[0];
     if(o&&!o.sms){o.sms=new Date().toISOString();setTimeout(function(){save();render()},500)}
   });
+  document.getElementById("v-body").addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".ingt");if(!t)return;var r=t.closest("tr").nextElementSibling;if(r&&r.classList.contains("ingby")){r.hidden=!r.hidden;t.classList.toggle("on",!r.hidden)}});
   document.getElementById("v-body").addEventListener("input",function(e){if(e.target.id==="oQ"){oQ=e.target.value;oFilter()}});
   document.getElementById("v-body").addEventListener("focusout",function(){
     if(!pending)return;
