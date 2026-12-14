@@ -259,6 +259,14 @@ a.v-st:active{transform:scale(.98)}
 @media (prefers-color-scheme: dark){.grid .tile{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(0,0,0,.45)}.tile svg{background:rgba(255,255,255,.1);box-shadow:none}}
 :root{--rose:#F9D0DF;--pist:#D7EBB8;--lav:#E0D0F5;--mint:#C3EADD;--sand:#F0DCBE;--xmas:#F6C9C4}
 @media (prefers-color-scheme: dark){:root{--rose:#4A2438;--pist:#2F4026;--lav:#3A2A50;--mint:#21413A;--sand:#463A2A;--xmas:#4E2427}}
+.rc-sw{display:inline-flex;gap:4px;margin-top:10px;padding:4px;background:var(--surface);border:2px solid var(--line);border-radius:14px}
+.rc-sw button{font:inherit;font-weight:700;font-size:.92rem;padding:7px 14px;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.rc-sw button[aria-pressed="true"]{background:var(--berry);color:var(--berry-ink)}
+.rc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.rc-tile{font:inherit;font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:1.1rem;line-height:1.2;text-align:left;display:flex;align-items:flex-end;min-height:100px;padding:14px;border-radius:20px;border:2px solid rgba(58,22,48,.08);border-bottom:5px solid rgba(58,22,48,.2);background:var(--rose);color:var(--tile-ink);box-shadow:var(--shadow);cursor:pointer;overflow-wrap:anywhere}
+.rc-tile:active{transform:scale(.98)}
+@media (min-width:560px){.rc-tiles{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-color-scheme: dark){.rc-tile{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(0,0,0,.45)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
 @media (min-width:560px){.tile{min-height:190px}}
@@ -1039,12 +1047,15 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     el.innerHTML=r?rcDetail(r):rcList();
     if(!r)rcFilter();
   }
+  var rcMode=(function(){try{return localStorage.getItem("mt_rcview")||"list"}catch(e){return "list"}})();
   function rcList(){
     var h='<div class="form"><input class="grow" id="rcQ" type="search" placeholder="Hľadať recept" value="'+esc(rcQ)+'"><button class="btn" data-act="rNew">Pridať recept</button></div>';
+    h+='<div class="rc-sw" role="group" aria-label="Zobrazenie"><button data-act="rMode" data-m="list" aria-pressed="'+(rcMode!=="tiles")+'">☰ Zoznam</button><button data-act="rMode" data-m="tiles" aria-pressed="'+(rcMode==="tiles")+'">▦ Dlaždice</button></div>';
     if(!RC.items.length)h+='<div class="empty"><strong>Zatiaľ tu nie sú žiadne recepty.</strong>Pridaj recept alebo ich nahraj zo súboru.</div>';
     [0].forEach(function(){
-      h+='<div class="rc-cat">';
+      h+='<div class="rc-cat'+(rcMode==="tiles"?' rc-tiles':'')+'">';
       RC.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(r){
+        if(rcMode==="tiles"){h+='<button class="rc rc-tile" data-act="rOpen" data-id="'+r.id+'" data-s="'+esc(cnPlain(r.name))+'">'+esc(r.name)+'</button>';return}
         h+='<button class="row kb rc" data-act="rOpen" data-id="'+r.id+'" data-s="'+esc(cnPlain(r.name))+'"><span><span class="kt">'+esc(r.name)+'</span><span class="small">'+esc([r.yield,algList(r.alg).length?"A: "+algList(r.alg).join(", "):""].filter(Boolean).join(" · "))+'</span></span><span aria-hidden="true">›</span></button>';
       });
       h+='</div>';
@@ -1108,6 +1119,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   document.getElementById("rc-body").addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t||!t.dataset.act||!rcGot)return;
     var a=t.dataset.act;
+    if(a==="rMode"){rcMode=t.dataset.m;try{localStorage.setItem("mt_rcview",rcMode)}catch(err){}renderR();return}
     if(a==="rOpen"){rcView=t.dataset.id;renderR();window.scrollTo(0,0);return}
     if(a==="rBack"){rcView=null;renderR();window.scrollTo(0,0);return}
     if(a==="rNew"){rcDraft={parts:[{t:"",ingr:"",steps:""}],items:[]};renderR();window.scrollTo(0,0);return}
