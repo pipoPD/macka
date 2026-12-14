@@ -640,7 +640,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='<div class="form" style="align-items:center;margin-top:8px"><span class="small">Piecť spolu (aj do zásoby)</span><input class="v-plan" data-id="'+b.id+'" type="number" min="0" inputmode="numeric" style="width:90px" value="'+(pq||"")+'" placeholder="'+oq+'"><span class="small">objednané '+oq+(pq>oq?' · do zásoby '+(pq-oq):'')+'</span></div>';
       h+='</div>';
     });
-    h+='<div class="card"><strong>Obe krabičky spolu: '+eur(S.pair)+' s DPH</strong><div class="small">Zloženie krabíc je nemenné. Odber 22. 12. poobede alebo 23. 12. doobeda. „Piecť spolu“ = koľko krabičiek sa pripraví aj so zásobou; Pečenie a Suroviny rátajú s väčším z čísel objednané / piecť.</div></div>';
+    h+='<div class="card"><strong>Obe krabičky spolu: '+eur(S.pair)+' s DPH</strong><div class="small">Piecť spolu = koľko pripraviť aj so zásobou.</div></div>';
     return h;
   }
   function viewCakes(){
@@ -655,9 +655,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='<button class="row kb" data-act="kOpen" data-g="'+b.id+'"><span><span class="kt">'+esc(b.name)+'</span><span class="small">'+n+' koláčov · suroviny '+e2(t)+' · predaj '+e2(b.price)+' s DPH'+(miss?' · <span class="warn">'+miss+' bez úplnej ceny</span>':'')+'</span></span><span aria-hidden="true">›</span></button>';
     });
     if(others.length)h+='<button class="row kb" data-act="kOpen" data-g="other"><span><span class="kt">Ostatné koláče</span><span class="small">'+others.length+' koláčov mimo krabičiek</span></span><span aria-hidden="true">›</span></button>';
-    var off={};allNorms().forEach(function(n){n.items.forEach(function(it){if(!ingOf(it))off[cnPlain(it.name.trim())]=1})});
-    var nOff=Object.keys(off).length;
-    if(nOff)h+='<div class="card"><h3>Nesedí s tabuľkou surovín</h3><div class="small">'+nOff+' surovín z noriem sa nenašlo v tabuľke surovín, preto nemajú cenu. Zoznam a recepty nájdeš v <a href="#naklady/suroviny">Náklady → Suroviny</a>. Oprav názov v recepte alebo surovinu doplň do tabuľky.</div></div>';
     return h;
   }
   function viewOrders(){
@@ -817,13 +814,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(!S.orders.length)return '<div class="empty"><strong>Zatiaľ nie je z čoho počítať.</strong>Pridaj objednávky a tu sa zobrazí, koľko ktorej suroviny treba a za koľko.</div>'+viewMargin();
     var all=allLines(),pall=prodLines(),pcs=bake(pieces(pall)).pc,bq=boxQty(all),st=stockQty(bq),mixQ=0,ex=0;
     all.forEach(function(l){if(l.kind==="mix")mixQ+=l.qty;else if(l.kind==="cake")ex+=l.qty});
-    var h='<div class="card"><h3>Krabičky</h3><table>';
-    S.boxes.forEach(function(b){h+='<tr><td>'+esc(b.name)+(st[b.id]?'<div class="small">piecť <b>'+((bq[b.id]||0)+st[b.id])+'</b> · do zásoby '+st[b.id]+'</div>':'')+'</td><td class="r">'+(bq[b.id]||0)+' ks</td></tr>'});
-    h+='<tr><td>Koláče navyše</td><td class="r">'+(ex+mixQ)+' ks</td></tr>';
-    h+='<tr><td>Cena objednávok spolu</td><td class="r">'+eur(S.orders.reduce(function(a,o){return a+oPrice(o)},0))+'</td></tr></table></div>';
-    h+='<div class="card"><h3>Počet kusov na upečenie</h3><table>';
-    S.cakes.forEach(function(c){var n=pcs[c.id];if(!n)return;var bt=batchOf(normOf(c));h+='<tr><td>'+esc(c.name)+(bt>1?'<div class="small">'+(Math.round(n/bt*10)/10).toString().replace(".",",")+' dávky</div>':'')+'</td><td class="r">'+n+' ks</td></tr>'});
-    h+='</table><div class="small">Celý prehľad na tlač je v záložke Výstup.</div></div><div class="card"><h3>Nákupný zoznam</h3>'+rz+shopTable(pall);
+    var h='<div class="card"><h3>Nákupný zoznam</h3>'+rz+shopTable(pall);
     if(mixQ)h+='<div class="small warn">Mix zapísaný len textom ('+mixQ+' ks) nie je zarátaný.</div>';
     return h+'</div>'+viewMargin();
   }
@@ -1278,11 +1269,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(mk.length){h+='<div class="card"><h3>Nesedí s tabuľkou ('+mk.length+')</h3><div class="small">Tieto suroviny z noriem sa v tabuľke nenašli, preto nemajú cenu. Oprav názov v recepte (Recepty a normy → Upraviť) alebo surovinu doplň do tabuľky.</div>';
         mk.forEach(function(k){h+='<div class="line"><span><strong>'+esc(k)+'</strong></span><span class="small">'+esc(miss[k].join(", "))+'</span></div>'});h+='</div>'}
     }
-    var lnk='<div class="card"><h3>Prepojená tabuľka s cenami</h3><div class="small">Tabuľka je hlavná: suroviny v appke sú presne podľa nej a načítajú sa samé (najviac raz za hodinu). Pridávaj, upravuj a maž ich v tabuľke.</div>';
+    var lnkOk=SR.sheet&&vGsOn()&&SR.sync&&!srSyncErr;
+    var lnk=lnkOk?'<details class="card"><summary>Ďalšie možnosti – prepojená tabuľka s cenami</summary>':'<div class="card"><h3>Prepojená tabuľka s cenami</h3><div class="small">Tabuľka je hlavná: suroviny v appke sú presne podľa nej a načítajú sa samé (najviac raz za hodinu). Pridávaj, upravuj a maž ich v tabuľke.</div>';
     lnk+='<div class="form"><input class="grow" id="srSheet" placeholder="Odkaz na Google tabuľku" value="'+esc(SR.sheet?"https://docs.google.com/spreadsheets/d/"+SR.sheet+"/edit":"")+'"><button class="btn ghost" data-act="sSheet">Uložiť</button>'+(SR.sheet?'<button class="btn" data-act="sSync"'+(srSyncing?' disabled':'')+'>'+(srSyncing?'Načítavam…':'Načítať teraz')+'</button>':'')+'</div>';
     if(!vGsOn())lnk+='<div class="small warn">Najprv nastav Google skript vo Výplatách (URL a kľúč).</div>';
     else if(SR.sheet)lnk+='<div class="small">'+(srSyncErr?'<span class="warn">Načítanie zlyhalo: '+esc(srSyncErr)+'</span>':SR.sync?'Naposledy načítané: '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})):'Zatiaľ nenačítané.')+'</div>';
-    lnk+='</div>';
+    lnk+=lnkOk?'</details>':'</div>';
+    if(lnkOk)h+='<div class="small" style="margin:10px 4px 0">Ceny z tabuľky, naposledy načítané '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+'.</div>';
     if(!SR.items.length){el.innerHTML=h+lnk+'<div class="empty"><strong>Katalóg je prázdny.</strong>Prepoj tabuľku s cenami nižšie alebo pridaj suroviny ručne.</div>';return}
     h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div><div class="card" id="srList">';
     SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){
@@ -1737,7 +1730,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   // --- Google dochádzka (Apps Script google-apps-script/Dochadzka.gs) ---
   function vGsOn(){return !!(VS.gs&&VS.gs.url&&VS.gs.token)}
   function vGsView(){
-    var h='<div class="card" style="margin-top:12px"><h3>Google dochádzka</h3>';
+    var on=vGsOn(),h=on?'<details class="card" style="margin-top:12px"><summary>Ďalšie možnosti – Google dochádzka</summary>':'<div class="card" style="margin-top:12px"><h3>Google dochádzka</h3>';
     h+='<div class="small">'+(vGsOn()?'Prepojené. Pri osobe vyplň „Súbor dochádzky“ (presný názov Sheetu v priečinku Mackine Torty) a „E-mail“.':'Dochádzka sa načíta cez malý skript v Google účte s priečinkom Mackine Torty. Stačí to urobiť raz, najlepšie na počítači.')+'</div>';
     if(!vGsOn()){
       h+='<ol class="ksteps small"><li>Otvor <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → Nový projekt</a>.</li>';
@@ -1750,7 +1743,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<div class="vgrid"><label class="full">URL skriptu<input id="vGsUrl" type="url" value="'+esc(VS.gs.url)+'" placeholder="https://script.google.com/…/exec" autocomplete="off"></label>';
     h+='<label class="full">Kľúč<input id="vGsTok" type="text" value="'+esc(VS.gs.token)+'" autocomplete="off" spellcheck="false"></label></div>';
     if(vGsErr)h+='<div class="small" style="color:var(--berry);margin-top:6px">'+esc(vGsErr)+'</div>';
-    h+='<div class="form"><button class="btn" data-act="vGsSave"'+(vGsBusy?' disabled':'')+'>'+(vGsBusy?'Overujem…':'Uložiť a overiť')+'</button></div></div>';
+    h+='<div class="form"><button class="btn" data-act="vGsSave"'+(vGsBusy?' disabled':'')+'>'+(vGsBusy?'Overujem…':'Uložiť a overiť')+'</button></div>'+(on?'</details>':'</div>');
     return h;
   }
   function vApi(body,cfg){
