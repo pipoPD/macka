@@ -268,6 +268,7 @@ a.v-st:active{transform:scale(.98)}
 .cn-tl{background:var(--lav)}
 @media (min-width:560px){.rc-tiles{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-color-scheme: dark){.rc-tile{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(0,0,0,.45)}}
+.sub-grid{margin-top:16px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
 @media (min-width:560px){.tile{min-height:190px}}
@@ -351,9 +352,20 @@ a.v-st:active{transform:scale(.98)}
   <section id="cennik" hidden>
     <a class="back" href="#">‹ Späť</a>
     <h2>Cenník</h2>
-    <a class="row r-cennik" href="#cennik/torty"><span>Torty</span><span aria-hidden="true">›</span></a>
-    <a class="row r-cennik" href="#cennik/kolace"><span>Koláče</span><span aria-hidden="true">›</span></a>
-    <a class="row r-cennik" href="#cennik/napoje"><span>Nápoje</span><span aria-hidden="true">›</span></a>
+    <nav class="grid sub-grid" aria-label="Cenník">
+      <a class="tile t-cennik" href="#cennik/torty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-6h14v6"/><path d="M5 14c0-2 1.5-3 3-3h8c1.5 0 3 1 3 3"/><path d="M12 11V7M12 4.5v.5"/></svg>
+        <div><span>Torty</span><small id="cmT">Celé torty a príplatky</small></div>
+      </a>
+      <a class="tile t-cennik" href="#cennik/kolace">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1"/><circle cx="14.5" cy="9.5" r="1"/><circle cx="13" cy="14.5" r="1"/><circle cx="8.5" cy="14" r="0.6"/></svg>
+        <div><span>Koláče</span><small id="cmK">Zákusky a koláče</small></div>
+      </a>
+      <a class="tile t-cennik" href="#cennik/napoje">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M9 3v2M13 3v2"/></svg>
+        <div><span>Nápoje</span><small id="cmN">Káva, čaj a ďalšie</small></div>
+      </a>
+    </nav>
   </section>
 
   <section id="cennik-torty" hidden>
@@ -395,10 +407,24 @@ a.v-st:active{transform:scale(.98)}
     <a class="back" href="#">‹ Späť</a>
     <h2>Náklady</h2>
     <div id="nSum" class="v-sum"></div>
-    <a class="row r-naklady" href="#naklady/marze"><span>Marže koláčov</span><span aria-hidden="true">›</span></a>
-    <a class="row r-naklady" href="#naklady/cukraren"><span>Cukráreň</span><span aria-hidden="true">›</span></a>
-    <a class="row r-naklady" href="#naklady/firma"><span>Firma</span><span aria-hidden="true">›</span></a>
-    <a class="row r-naklady" href="#naklady/suroviny"><span>Suroviny</span><span aria-hidden="true">›</span></a>
+    <nav class="grid sub-grid" aria-label="Náklady">
+      <a class="tile t-naklady" href="#naklady/marze">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>
+        <div><span>Marže koláčov</span><small id="nkM">Náklad a odporúčaná cena</small></div>
+      </a>
+      <a class="tile t-naklady" href="#naklady/cukraren">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-5h-15z"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>
+        <div><span>Cukráreň</span><small id="nkC">Fixné náklady prevádzky</small></div>
+      </a>
+      <a class="tile t-naklady" href="#naklady/firma">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg>
+        <div><span>Firma</span><small id="nkF">Fixné náklady firmy</small></div>
+      </a>
+      <a class="tile t-naklady" href="#naklady/suroviny">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5 10h-13z"/><path d="M8 9l3-5M16 9l-3-5"/></svg>
+        <div><span>Suroviny</span><small id="nkS">Katalóg s cenami</small></div>
+      </a>
+    </nav>
   </section>
 
   <section id="naklady-cukraren" hidden>
@@ -1400,12 +1426,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       }
       var d=snap.data();
       CN={src:d.src||"",torty:d.torty||[],kolace:d.kolace||[],napoje:d.napoje||[],napSeed:d.napSeed||0,kolDel:d.kolDel||0};
-      cnGot=true;cnRefresh();mkRefresh();
+      cnGot=true;cnRefresh();mkRefresh();cnMenu();
     },fail);
   }
   function stopC(){if(cnUn)cnUn();cnUn=null;cnGot=false;cnEdit=null;cnDraft=null;CN={src:"",torty:[],kolace:[],napoje:[]}}
   function cnSave(){setDoc(cnRef,JSON.parse(ser(CN))).catch(fail)}
   function cnCat(){var h=(location.hash||"").replace("#","");return h.indexOf("cennik/")===0?h.slice(7):""}
+  function cnMenu(){[["torty","cmT","Celé torty a príplatky"],["kolace","cmK","Zákusky a koláče"],["napoje","cmN","Káva, čaj a ďalšie"]].forEach(function(x){var n=(CN[x[0]]||[]).length,el=document.getElementById(x[1]);if(el)el.textContent=x[2]+(n?" · "+n+" pol.":"")})}
   function cnRefresh(){var c=cnCat();if(!c)return;if(cnEdit){cnPending=true;return}renderC(c)}
   function cnEur(n){return Number(n).toLocaleString("sk-SK",{minimumFractionDigits:(n%1||n<10)?2:0,maximumFractionDigits:2})+" €"}
   function cnPrice(v){
@@ -1959,6 +1986,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function mkIn(){var a=document.activeElement;return !!(a&&a.closest&&a.closest(".mk-body")&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))}
   function renderNS(){
     var el=document.getElementById("nSum");if(!el)return;
+    if(srGot)document.getElementById("nkS").textContent="Katalóg s cenami · "+SR.items.length+" surovín";
+    if(mkGot){document.getElementById("nkC").textContent="Fixné náklady · "+(e2(mkFixM("c"))+" / mes.").replace(/ /g,"\u00a0");document.getElementById("nkF").textContent="Fixné náklady · "+(e2(mkFixM("f"))+" / mes.").replace(/ /g,"\u00a0")}
     if(!mkGot){el.innerHTML="";return}
     var S=mkS();
     el.innerHTML='<div class="v-st"><b>'+e2(mkFixM("c"))+'</b><span>Cukráreň za mesiac</span></div><div class="v-st"><b>'+e2(mkFixM("f"))+'</b><span>Firma za mesiac</span></div><div class="v-st"><b>'+(S.hod?e2(S.hod):"—")+'</b><span>Cena 1 hodiny práce</span></div><div class="v-st"><b>'+(S.rj?e2(S.rj):"—")+'</b><span>Réžia na 1 hodinu</span></div>';
