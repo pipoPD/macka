@@ -114,6 +114,23 @@ td.r,th.r{text-align:right}
 .card.chk{border:2px solid var(--berry)}
 .o-card.flash{outline:3px solid #2E9E5B;outline-offset:2px;background:rgba(46,158,91,.10)}
 .o-lh{margin:22px 4px 0;font-size:1.25rem}
+#vianoce{--muted:#5E4752}
+@media (prefers-color-scheme: dark){#vianoce{--muted:#D6C2CC}}
+#vianoce .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-radius:18px;padding:6px;gap:6px;overflow:visible;border-width:2px}
+#vianoce .tabs button{padding:11px 6px;font-size:.95rem;border-radius:12px;color:var(--ink);background:var(--bg)}
+#vianoce .tabs button[aria-selected="true"]{background:var(--berry);color:var(--berry-ink);box-shadow:0 3px 10px rgba(179,36,95,.3)}
+.v-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+.v-sum:empty{display:none}
+.v-st{background:var(--xmas);border-radius:14px;padding:10px 12px;color:var(--tile-ink)}
+.v-st b{display:block;font-size:1.3rem;line-height:1.2}
+.v-st span{font-size:.82rem;font-weight:700;opacity:.85}
+#v-body .card{border-left:6px solid var(--berry)}
+#v-body .card.o-card{border-left-width:1px}
+#v-body .card h3{color:var(--berry)}
+#v-body .o-card h3.o-name{color:var(--ink)}
+#v-body td.r{font-weight:700;white-space:nowrap}
+#v-body td .small{font-weight:600}
+#v-body .v-plan{background:var(--apri);font-weight:800;font-size:1.1rem;border:2px solid var(--berry)}
 .o-head{display:flex;align-items:center;gap:10px}
 .o-no{background:var(--berry);color:var(--berry-ink);font-weight:800;border-radius:10px;padding:3px 9px;font-size:.95rem;flex:none}
 .o-card h3.o-name{margin:0;flex:1;font-size:1.35rem;line-height:1.2;min-width:0}
@@ -363,12 +380,13 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
     <a class="back" href="#akcie">‹ Späť</a>
     <h2>Vianoce 2026</h2>
     <p class="sub"><button class="x" id="vDoneBtn" data-act="vDone"></button></p>
+    <div id="vSum" class="v-sum"></div>
     <div class="tabs" role="tablist">
-      <button role="tab" data-tab="boxes">Krabičky</button>
-      <button role="tab" data-tab="cakes">Koláče</button>
-      <button role="tab" data-tab="orders">Objednávky</button>
-      <button role="tab" data-tab="totals">Suroviny</button>
-      <button role="tab" data-tab="out">Výstup</button>
+      <button role="tab" data-tab="boxes"><span aria-hidden="true">📦</span> Krabičky</button>
+      <button role="tab" data-tab="cakes"><span aria-hidden="true">🍪</span> Koláče</button>
+      <button role="tab" data-tab="orders"><span aria-hidden="true">📋</span> Objednávky</button>
+      <button role="tab" data-tab="totals"><span aria-hidden="true">🛒</span> Suroviny</button>
+      <button role="tab" data-tab="out"><span aria-hidden="true">🖨️</span> Výstup</button>
     </div>
     <div id="v-body"></div>
   </section>
@@ -728,11 +746,11 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var all=allLines(),pall=prodLines(),pcs=bake(pieces(pall)).pc,bq=boxQty(all),st=stockQty(bq),mixQ=0,ex=0;
     all.forEach(function(l){if(l.kind==="mix")mixQ+=l.qty;else if(l.kind==="cake")ex+=l.qty});
     var h='<div class="card"><h3>Krabičky</h3><table>';
-    S.boxes.forEach(function(b){h+='<tr><td>'+esc(b.name)+'</td><td class="r">'+(bq[b.id]||0)+' ks'+(st[b.id]?'<div class="small">piecť '+((bq[b.id]||0)+st[b.id])+' · do zásoby '+st[b.id]+'</div>':'')+'</td></tr>'});
+    S.boxes.forEach(function(b){h+='<tr><td>'+esc(b.name)+(st[b.id]?'<div class="small">piecť <b>'+((bq[b.id]||0)+st[b.id])+'</b> · do zásoby '+st[b.id]+'</div>':'')+'</td><td class="r">'+(bq[b.id]||0)+' ks</td></tr>'});
     h+='<tr><td>Koláče navyše</td><td class="r">'+(ex+mixQ)+' ks</td></tr>';
     h+='<tr><td>Cena objednávok spolu</td><td class="r">'+eur(S.orders.reduce(function(a,o){return a+oPrice(o)},0))+'</td></tr></table></div>';
     h+='<div class="card"><h3>Počet kusov na upečenie</h3><table>';
-    S.cakes.forEach(function(c){var n=pcs[c.id];if(!n)return;var bt=batchOf(normOf(c));h+='<tr><td>'+esc(c.name)+'</td><td class="r">'+n+' ks'+(bt>1?'<div class="small">'+(Math.round(n/bt*10)/10).toString().replace(".",",")+' dávky</div>':'')+'</td></tr>'});
+    S.cakes.forEach(function(c){var n=pcs[c.id];if(!n)return;var bt=batchOf(normOf(c));h+='<tr><td>'+esc(c.name)+(bt>1?'<div class="small">'+(Math.round(n/bt*10)/10).toString().replace(".",",")+' dávky</div>':'')+'</td><td class="r">'+n+' ks</td></tr>'});
     h+='</table><div class="small">Celý prehľad na tlač je v záložke Výstup.</div></div><div class="card"><h3>Nákupný zoznam</h3>'+rz+shopTable(pall);
     if(mixQ)h+='<div class="small warn">Mix zapísaný len textom ('+mixQ+' ks) nie je zarátaný.</div>';
     return h+'</div>'+viewMargin();
@@ -759,7 +777,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<h3>Vianoce 2026 – kompletný výstup</h3><div class="small">Stav k '+esc(new Date().toLocaleString("sk-SK"))+'</div>';
     h+='<div class="card'+(td.length?' chk':'')+'"><h3>Treba doplniť / overiť ('+td.length+')</h3>'+(td.length?'<table>'+td.map(function(x){return '<tr><td><strong>'+esc(x[0])+'</strong><div class="small warn">'+esc(x[1])+'</div></td></tr>'}).join("")+'</table>':'<div class="small">Všetko je doplnené.</div>')+'</div>';
     h+='<div class="card"><h3>Prehľad</h3><table>'+tr('Objednávky',S.orders.length);
-    S.boxes.forEach(function(b){h+=tr(esc(b.name),(bq[b.id]||0)+' ks'+(st[b.id]?'<div class="small">piecť <strong>'+((bq[b.id]||0)+st[b.id])+'</strong> · do zásoby '+st[b.id]+'</div>':''))});
+    S.boxes.forEach(function(b){h+=tr(esc(b.name)+(st[b.id]?'<div class="small">piecť <strong>'+((bq[b.id]||0)+st[b.id])+'</strong> · do zásoby '+st[b.id]+'</div>':''),(bq[b.id]||0)+' ks')});
     h+=tr('Koláče navyše (mix)',ex+' ks')+tr('Tržby spolu s DPH',eur(sum))+'</table></div>';
     var order=[];S.boxes.forEach(function(b){b.comp.forEach(function(x){var c=cake(x.cakeId);if(c&&order.indexOf(c)<0)order.push(c)})});
     S.cakes.filter(function(c){return order.indexOf(c)<0}).sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(c){order.push(c)});
@@ -806,6 +824,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function render(){
     document.getElementById("vDoneBtn").textContent=S.done?"Akcia je ukončená · Znova otvoriť":"Ukončiť akciu";
     document.querySelectorAll("#vianoce .tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===tab)});
+    var vs=document.getElementById("vSum");
+    if(vs){if(!ready()||!S.orders.length)vs.innerHTML="";else{var sa=allLines(),sq=boxQty(sa),sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length,stt=S.orders.reduce(function(a,o){return a+oPrice(o)},0);
+      function sc(n,l){return '<div class="v-st"><b>'+n+'</b><span>'+l+'</span></div>'}
+      vs.innerHTML=sc(S.orders.length,'objednávok')+sc((sq["b-dry"]||0)+' / '+(sq["b-cream"]||0),'suché / krémové')+sc(Math.round(stt).toLocaleString("sk-SK")+' €','tržby s DPH')+sc(ss+' / '+sw.length,'SMS odoslané')}}
     document.getElementById("v-body").innerHTML=!ready()?'<div class="empty">Načítavam údaje…</div>':tab==="boxes"?viewBoxes():tab==="cakes"?viewCakes():tab==="orders"?viewOrders():tab==="out"?viewOut():viewTotals();
   }
   document.getElementById("vianoce").addEventListener("click",function(e){
