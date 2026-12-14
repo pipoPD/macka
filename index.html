@@ -524,16 +524,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     });
     S.odbMig=1;save();
   }
-  function odbTxt(o){return o.odb?"Odber "+String(o.odb).trim().replace(/[.!\s]+$/,"")+".":"Odber 22. 12. od 16:00 do 19:00 alebo 23. 12. od 9:00 do 15:00."}
+  var ADR="M. R. Štefánika 32, Prievidza";
+  function odbTxt(o){return o.odb?"Odber "+String(o.odb).trim().replace(/[.!\s]+$/,"")+" na adrese "+ADR+". Poprosíme o potvrdenie objednávky.":"Odber 22. 12. od 16:00 do 19:00 alebo 23. 12. od 9:00 do 15:00 na adrese "+ADR+". Poprosíme o potvrdenie objednávky a ktorý deň odberu Vám vyhovuje."}
   function smsText(o){
-    var parts=[];
-    o.lines.forEach(function(l){
-      if(l.kind==="mix"){parts.push("Mix koláčov × "+l.qty+(l.note?" ("+l.note+")":""));return}
-      var c=l.kind==="box"?box(l.id):cake(l.id);if(c)parts.push(c.name+" × "+l.qty);
-    });
     var bp=o.price||boxPrice(o.lines);
-    return "Dobrý deň, potvrdzujeme Vašu objednávku z cukrárne Macka.: "+parts.join(", ")+"."+(bp?" Cena spolu: "+eur(bp)+" s DPH.":"")+" "+odbTxt(o)+" Ďakujeme!";
+    return "Dobrý deň, potvrdzujeme Vašu vianočnú objednávku z cukrárne Macka."+(bp?" Cena spolu: "+eur(bp)+" s DPH.":"")+" "+odbTxt(o)+" Ďakujeme!";
   }
+
   function viewBoxes(){
     var h='';
     S.boxes.forEach(function(b){
