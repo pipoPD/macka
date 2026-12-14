@@ -426,7 +426,7 @@ a.v-st:active{transform:scale(.98)}
   <section id="vianoce" hidden>
     <a class="back" href="#akcie">‹ Späť</a>
     <h2>Vianoce 2026</h2>
-    <p class="sub"><button class="x" id="vDoneBtn" data-act="vDone"></button></p>
+    <p class="sub" id="vDoneTop" hidden>Akcia je ukončená.</p>
     <div id="vSum" class="v-sum"></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="boxes"><span aria-hidden="true">📦</span> Krabičky</button>
@@ -552,13 +552,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       var d=snap.data();
       S.cakes=d.cakes||[];S.boxes=d.boxes||[];S.pair=d.pair||105;S.rez=d.rez||0;S.dph=d.dph||0;S.plan=d.plan&&typeof d.plan==="object"?d.plan:{};S.done=!!d.done;S.odbMig=d.odbMig||0;
       lastCfg=ser({cakes:S.cakes,boxes:S.boxes,pair:S.pair,rez:S.rez,dph:S.dph,plan:planOut(),done:S.done||undefined,odbMig:S.odbMig||undefined});
-      gotCfg=true;migrate();migOdb();refresh();if(!document.getElementById("akcie").hidden)renderA();
+      gotCfg=true;refresh();if(!document.getElementById("akcie").hidden)renderA();
     },fail));
     unsubs.push(onSnapshot(ordersCol,function(snap){
       var arr=[];lastOrders={};
       snap.forEach(function(d){var o=d.data();o.id=d.id;arr.push(o);lastOrders[d.id]=ser(o)});
       arr.sort(function(a,b){return (a.no||0)-(b.no||0)});
-      S.orders=arr;gotOrders=true;migOdb();refresh();
+      S.orders=arr;gotOrders=true;refresh();
     },fail));
     startV();startC();startZ();startSR();startR();startM();
   }
@@ -613,18 +613,11 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
 
   function phone(c){var d=String(c||"").replace(/[^\d+]/g,"");return d.replace(/\D/g,"").length>=7?d:""}
-  function migOdb(){
-    // jednorazovo: dátum iného odberu z poznámky do poľa „Iný odber“ (odb)
-    if(!ready()||S.odbMig)return;
-    S.orders.forEach(function(o){
-      if(o.odb)return;
-      var m=String(o.note||"").trim().match(/^(?:odber\s+(?:už\s+)?)?(\d{1,2}\.\s*12\..*)$/i);
-      if(!m||/^22\.\s*12\.?\s*$/.test(m[1]))return;
-      o.odb=m[1].replace(/[.!\s]+$/,"");o.note="";
-    });
-    S.odbMig=1;save();
-  }
   var ADR="M. R. Štefánika 32, Prievidza";
+  // zbalené „Ďalšie možnosti“ si pamätajú, či sú otvorené, aj po prekreslení
+  var OPEN={};
+  document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.keep)OPEN[d.dataset.keep]=d.open},true);
+  function dOpen(k){return ' data-keep="'+k+'"'+(OPEN[k]?" open":"")}
   function odbTxt(o){return o.odb?"Odber "+String(o.odb).trim().replace(/[.!\s]+$/,"")+" na adrese "+ADR+". Poprosíme o potvrdenie objednávky.":"Odber 22. 12. od 16:00 do 19:00 alebo 23. 12. od 9:00 do 15:00 na adrese "+ADR+". Poprosíme o potvrdenie objednávky a ktorý deň odberu Vám vyhovuje."}
   function smsText(o){
     var bp=oPrice(o);
@@ -641,6 +634,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='</div>';
     });
     h+='<div class="card"><strong>Obe krabičky spolu: '+eur(S.pair)+' s DPH</strong><div class="small">Piecť spolu = koľko pripraviť aj so zásobou.</div></div>';
+    h+='<div class="form" style="margin-top:28px"><button class="btn ghost" data-act="vDone">'+(S.done?'Znova otvoriť akciu':'Ukončiť akciu')+'</button></div>';
     return h;
   }
   function viewCakes(){
@@ -704,7 +698,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
         (phone(o.contact)&&o.sms!=="no"&&(canSms()||!o.sms)?'<div class="form">'+(canSms()?'<a class="btn'+(o.sms?' ghost':'')+'" data-sms="'+o.id+'" href="'+smsHref(o)+'">'+(o.sms?'Poslať SMS znova':'Poslať SMS')+'</a>':'')+(o.sms?'':'<button class="x" data-act="smsNo">Bez SMS</button>')+'</div>':'')+
         '</div>';
     });
-    h+='<details class="card"><summary>Ďalšie možnosti</summary><h3 style="margin-top:10px">Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></details>';
+    h+='<details class="card"'+dOpen("ord")+'><summary>Ďalšie možnosti</summary><h3 style="margin-top:10px">Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></details>';
     return h;
   }
   function oSumUpd(){var el=document.getElementById("oSumm");if(!el)return;var ls=[],bx=[],nk=0;
@@ -758,7 +752,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function net(p){return p/(1+(S.dph||0)/100)}
   function viewMargin(){
-    var h='<div class="card"><h3>Náklad na suroviny a marža</h3><div class="form" style="align-items:center;margin-top:0"><span class="small">DPH na predaj</span><input class="num" id="vDph" inputmode="decimal" value="'+(S.dph?String(S.dph).replace(".",","):"")+'" placeholder="%"><span class="small">%</span></div>';
+    var h='<details class="card"'+dOpen("vmg")+'><summary>Ďalšie možnosti – náklad na suroviny a marža krabičiek</summary><div class="form" style="align-items:center"><span class="small">DPH na predaj</span><input class="num" id="vDph" inputmode="decimal" value="'+(S.dph?String(S.dph).replace(".",","):"")+'" placeholder="%"><span class="small">%</span></div>';
     h+='<table class="nw"><tr><th></th><th class="r">Suroviny</th><th class="r">Predaj</th><th class="r">Marža</th></tr>';
     var miss=0;
     S.boxes.forEach(function(b){
@@ -766,7 +760,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       var pn=net(b.price),m=pn-t;
       h+='<tr><td>'+esc(b.name)+'</td><td class="r">'+e2(t)+'</td><td class="r">'+e2(pn)+'</td><td class="r">'+e2(m)+(pn?'<div class="small">'+Math.round(m/pn*100)+' %</div>':'')+'</td></tr>';
     });
-    h+='</table><div class="small">Všetko bez DPH, len suroviny (bez práce, obalov a energií). Predaj = cena krabičky s DPH prepočítaná na cenu bez DPH.'+(S.dph?'':' <span class="warn">Zadaj DPH na predaj, inak sa počíta s cenou s DPH.</span>')+(miss?' <span class="warn">Niektoré suroviny nemajú cenu, náklad je preto nižší.</span>':'')+'</div></div>';
+    h+='</table><div class="small">Všetko bez DPH, len suroviny (bez práce, obalov a energií). Predaj = cena krabičky s DPH prepočítaná na cenu bez DPH.'+(S.dph?'':' <span class="warn">Zadaj DPH na predaj, inak sa počíta s cenou s DPH.</span>')+(miss?' <span class="warn">Niektoré suroviny nemajú cenu, náklad je preto nižší.</span>':'')+'</div></details>';
     return h;
   }
   // koláč s mixOf (napr. Makrónka mix) sa na pečenie rozdelí rovnomerne medzi koláče v mixOf; vráti {pc, mix:{id:ks z mixov}}
@@ -882,10 +876,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     function row(a,d){return '<a class="row r-akcie'+(d?' r-done':'')+'" href="#akcie/'+a.id+'"><span>'+a.name+'</span><span aria-hidden="true">›</span></a>'}
     var on=AKCIE.filter(function(a){return !a.done()}),off=AKCIE.filter(function(a){return a.done()});
     el.innerHTML=(on.length?on.map(function(a){return row(a,false)}).join(""):'<div class="empty">Žiadna prebiehajúca akcia.</div>')+
-      '<h3 class="a-h">Ukončené</h3>'+(off.length?off.map(function(a){return row(a,true)}).join(""):'<div class="empty">Zatiaľ nič.</div>');
+      (off.length?'<h3 class="a-h">Ukončené</h3>'+off.map(function(a){return row(a,true)}).join(""):'');
   }
   function render(){
-    document.getElementById("vDoneBtn").textContent=S.done?"Akcia je ukončená · Znova otvoriť":"Ukončiť akciu";
+    document.getElementById("vDoneTop").hidden=!S.done;
     document.querySelectorAll("#vianoce .tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===tab)});
     var vs=document.getElementById("vSum");
     if(vs){if(!ready()||!S.orders.length)vs.innerHTML="";else{var sa=allLines(),sq=boxQty(sa),sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length,stt=S.orders.reduce(function(a,o){return a+oPrice(o)},0);
@@ -1019,7 +1013,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   /* ---- Recepty ---- */
   // Údaje: apps/recepty {mig, items:[{id,name,cat,yield,alg:[1..14],batch,items:[norma],cakeId,parts:[{t,ingr,steps}],note}]}
   // alg = čísla alergénov EÚ; batch/items = norma na 1 dávku; mig = normy z Vianoc už prenesené; texty receptov sú len vo Firebase
-  var RC={items:[]},rcGot=false,rcUn=null,rcView=null,rcNext=null,rcDraft=null,rcQ="",rcPend=false,migrating=false;
+  var RC={items:[]},rcGot=false,rcUn=null,rcView=null,rcNext=null,rcDraft=null,rcQ="",rcPend=false;
   var rcRef=cfgOk?doc(db,"apps","recepty"):null;
   var ALG=["","Lepok","Kôrovce","Vajcia","Ryby","Arašidy","Sója","Mlieko","Orechy","Zeler","Horčica","Sezam","Oxid siričitý","Vlčí bôb","Mäkkýše"];
   function algList(a){return (a||[]).filter(function(n){return n>=1&&n<=14})}
@@ -1027,23 +1021,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(rcUn||!cfgOk)return;
     rcUn=onSnapshot(rcRef,function(snap){
       if(!snap.exists()&&snap.metadata.fromCache)return;
-      var d=snap.exists()?snap.data():{};RC={items:d.items||[],mig:d.mig||0};rcGot=true;migrate();rcRefresh();refresh();mkRefresh();
+      var d=snap.exists()?snap.data():{};RC={items:d.items||[],mig:d.mig||0};rcGot=true;rcRefresh();refresh();mkRefresh();
     },fail);
   }
-  function stopR(){if(rcUn)rcUn();rcUn=null;rcGot=false;rcView=null;rcDraft=null;migrating=false;RC={items:[]}}
-  // jednorazovo: normy koláčov z Vianoc sa skopírujú do receptov a koláč dostane recId (staré cake.items sa nemažú)
-  function migrate(){
-    if(!rcGot||!gotCfg||RC.mig||migrating)return;migrating=true;
-    var ch=false;
-    S.cakes.forEach(function(c){
-      if(c.recId&&rcItem(c.recId))return;
-      var r=RC.items.filter(function(x){return x.cakeId===c.id})[0]||RC.items.filter(function(x){return cnPlain(x.name)===cnPlain(c.name)})[0];
-      if(!r){if(!(c.items||[]).length)return;r={id:uid(),name:c.name,cat:"",yield:"",alg:[],note:"",parts:[]};RC.items.push(r)}
-      if(!(r.items||[]).length&&(c.items||[]).length){r.items=JSON.parse(JSON.stringify(c.items));if(c.batch>1)r.batch=c.batch}
-      c.recId=r.id;ch=true;
-    });
-    RC.mig=1;rcSave();if(ch)save();migrating=false;
-  }
+  function stopR(){if(rcUn)rcUn();rcUn=null;rcGot=false;rcView=null;rcDraft=null;RC={items:[]}}
   function rcSave(){if(!rcGot)return;setDoc(rcRef,JSON.parse(ser(RC))).catch(fail)}
   function rcItem(id){return RC.items.filter(function(x){return x.id===id})[0]}
   function rcIn(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#rc-body")&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.id!=="rcQ")}
@@ -1270,7 +1251,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
         mk.forEach(function(k){h+='<div class="line"><span><strong>'+esc(k)+'</strong></span><span class="small">'+esc(miss[k].join(", "))+'</span></div>'});h+='</div>'}
     }
     var lnkOk=SR.sheet&&vGsOn()&&SR.sync&&!srSyncErr;
-    var lnk=lnkOk?'<details class="card"><summary>Ďalšie možnosti – prepojená tabuľka s cenami</summary>':'<div class="card"><h3>Prepojená tabuľka s cenami</h3><div class="small">Tabuľka je hlavná: suroviny v appke sú presne podľa nej a načítajú sa samé (najviac raz za hodinu). Pridávaj, upravuj a maž ich v tabuľke.</div>';
+    var lnk=lnkOk?'<details class="card"'+dOpen("srl")+'><summary>Ďalšie možnosti – prepojená tabuľka s cenami</summary>':'<div class="card"><h3>Prepojená tabuľka s cenami</h3><div class="small">Tabuľka je hlavná: suroviny v appke sú presne podľa nej a načítajú sa samé (najviac raz za hodinu). Pridávaj, upravuj a maž ich v tabuľke.</div>';
     lnk+='<div class="form"><input class="grow" id="srSheet" placeholder="Odkaz na Google tabuľku" value="'+esc(SR.sheet?"https://docs.google.com/spreadsheets/d/"+SR.sheet+"/edit":"")+'"><button class="btn ghost" data-act="sSheet">Uložiť</button>'+(SR.sheet?'<button class="btn" data-act="sSync"'+(srSyncing?' disabled':'')+'>'+(srSyncing?'Načítavam…':'Načítať teraz')+'</button>':'')+'</div>';
     if(!vGsOn())lnk+='<div class="small warn">Najprv nastav Google skript vo Výplatách (URL a kľúč).</div>';
     else if(SR.sheet)lnk+='<div class="small">'+(srSyncErr?'<span class="warn">Načítanie zlyhalo: '+esc(srSyncErr)+'</span>':SR.sync?'Naposledy načítané: '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})):'Zatiaľ nenačítané.')+'</div>';
@@ -1406,9 +1387,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       }
       var d=snap.data();
       CN={src:d.src||"",torty:d.torty||[],kolace:d.kolace||[],napoje:d.napoje||[],napSeed:d.napSeed||0,kolDel:d.kolDel||0};
-      if(!CN.napSeed&&!CN.napoje.length){CN.napoje=JSON.parse(JSON.stringify(CENNIK_WEB.napoje));CN.napSeed=1;cnSave()}
-      // papierový cenník (16. 11. 2026) je neplatný: jeho koláče (id p-…) sa raz odstránia
-      if(!CN.kolDel){var P=['p-veternik-pist','p-miniveternik','p-profit-pist','p-laskonky-pist','p-cheese-kus','p-torta-kus','p-cupcake','p-mrkvac','p-jez','p-lotus-rez','p-redvelvet','p-misa-pist','p-choux','p-lici','p-deluxe-coko','p-deluxe-malina','p-trio','p-parisbrest','p-eclair','p-brownie-kokos','p-slimak','p-tiramisu-rez','p-makovy'];CN.kolace=CN.kolace.filter(function(x){return P.indexOf(x.id)<0});CN.kolDel=1;cnSave()}
       cnGot=true;cnRefresh();mkRefresh();
     },fail);
   }
@@ -1730,7 +1708,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   // --- Google dochádzka (Apps Script google-apps-script/Dochadzka.gs) ---
   function vGsOn(){return !!(VS.gs&&VS.gs.url&&VS.gs.token)}
   function vGsView(){
-    var on=vGsOn(),h=on?'<details class="card" style="margin-top:12px"><summary>Ďalšie možnosti – Google dochádzka</summary>':'<div class="card" style="margin-top:12px"><h3>Google dochádzka</h3>';
+    var on=vGsOn(),h=on?'<details class="card" style="margin-top:12px"'+dOpen("gs")+'><summary>Ďalšie možnosti – Google dochádzka</summary>':'<div class="card" style="margin-top:12px"><h3>Google dochádzka</h3>';
     h+='<div class="small">'+(vGsOn()?'Prepojené. Pri osobe vyplň „Súbor dochádzky“ (presný názov Sheetu v priečinku Mackine Torty) a „E-mail“.':'Dochádzka sa načíta cez malý skript v Google účte s priečinkom Mackine Torty. Stačí to urobiť raz, najlepšie na počítači.')+'</div>';
     if(!vGsOn()){
       h+='<ol class="ksteps small"><li>Otvor <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → Nový projekt</a>.</li>';
@@ -2039,13 +2017,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       else h+='<td class="r">'+e2(c.pn)+'</td><td class="r">'+e2(c.cost)+'</td><td class="r"><span'+(low||c.zisk<0?' class="warn"':'')+'>'+pc(c.m)+'</span><div class="small">'+e2(c.zisk)+'</div></td></tr>';
     });
     h+='</tbody></table><div class="small">Náklad = suroviny a obaly + straty + práca + réžia + neodpredané kusy + poplatky za karty. Marža = zisk z predajnej ceny bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div></div>';
-    h+='<div class="card"><h3>Práca a réžia</h3>';
+    h+='<details class="card"'+dOpen("mkp")+'><summary>Ďalšie možnosti – práca a réžia</summary>';
     h+='<div class="line"><span>Cena 1 hodiny práce<div class="small">'+(mkSet("hod")?'zadaná ručne':S.L.n?'z Výplat, priemer '+S.L.n+' mes. ('+e2(S.L.rate)+'/h)'+(mkP("odv")?' + odvody '+pc(mkP("odv")):''):'Výplaty zatiaľ nemajú hodiny')+'</div></span><strong>'+(S.hod?e2(S.hod):'<span class="warn">chýba</span>')+'</strong></div>';
     h+='<div class="line"><span>Fixné náklady za mesiac<div class="small"><a href="#naklady/cukraren">Cukráreň</a> '+e2(mkFixM("c"))+' · <a href="#naklady/firma">Firma</a> '+e2(mkFixM("f"))+'</div></span><strong>'+(S.fix?e2(S.fix):'<span class="warn">chýba</span>')+'</strong></div>';
     h+='<div class="line"><span>Odpracované hodiny za mesiac<div class="small">'+(mkSet("hodM")?'zadané ručne':S.L.n?'z Výplat, priemer':'')+'</div></span><strong>'+(S.hm?fmtN(Math.round(S.hm))+' h':'<span class="warn">chýba</span>')+'</strong></div>';
-    h+='<div class="line" style="border:0"><span>Réžia na 1 hodinu práce</span><strong>'+(S.rj?e2(S.rj):'—')+'</strong></div></div>';
-    h+='<div class="card"><h3>Nastavenie</h3><div class="vgrid">'+mkInp("dph","DPH na predaj %","23")+mkInp("ciel","Cieľová marža %")+mkInp("rez","Straty a odpad %")+mkInp("odpis","Neodpredané kusy %")+mkInp("kart","Platby kartou % tržieb")+mkInp("popl","Poplatok za kartu %")+mkInp("odv","Odvody zamestnávateľa %")+mkInp("hod","Cena práce €/h","z Výplat")+mkInp("hodM","Hodiny za mesiac","z Výplat")+'</div>';
-    h+='<div class="small" style="margin-top:8px">Straty sa pripočítajú k surovinám. Neodpredané kusy zvýšia náklad predaných kusov. Cena práce a hodiny sa berú z Výplat (výplaty ÷ hodiny za posledných 12 mesiacov), ak ich nezadáš ručne. Odvody sa pripočítajú, len ak sumy vo Výplatách sú bez nich. Réžia sa rozdelí na hodiny práce, preto pri každom recepte zadaj čas práce na dávku.</div></div>';
+    h+='<div class="line" style="border:0"><span>Réžia na 1 hodinu práce</span><strong>'+(S.rj?e2(S.rj):'—')+'</strong></div></details>';
+    h+='<details class="card"'+dOpen("mks")+'><summary>Ďalšie možnosti – nastavenie (DPH, marža, straty, karty)</summary><div class="vgrid">'+mkInp("dph","DPH na predaj %","23")+mkInp("ciel","Cieľová marža %")+mkInp("rez","Straty a odpad %")+mkInp("odpis","Neodpredané kusy %")+mkInp("kart","Platby kartou % tržieb")+mkInp("popl","Poplatok za kartu %")+mkInp("odv","Odvody zamestnávateľa %")+mkInp("hod","Cena práce €/h","z Výplat")+mkInp("hodM","Hodiny za mesiac","z Výplat")+'</div>';
+    h+='<div class="small" style="margin-top:8px">Straty sa pripočítajú k surovinám. Neodpredané kusy zvýšia náklad predaných kusov. Cena práce a hodiny sa berú z Výplat (výplaty ÷ hodiny za posledných 12 mesiacov), ak ich nezadáš ručne. Odvody sa pripočítajú, len ak sumy vo Výplatách sú bez nich. Réžia sa rozdelí na hodiny práce, preto pri každom recepte zadaj čas práce na dávku.</div></details>';
     return h;
   }
   function mkDetail(x){
