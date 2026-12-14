@@ -266,6 +266,9 @@ a.v-st:active{transform:scale(.98)}
 .rc-tile{font:inherit;font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:1.1rem;line-height:1.2;text-align:left;display:flex;align-items:flex-end;min-height:100px;padding:14px;border-radius:20px;border:2px solid rgba(58,22,48,.08);border-bottom:5px solid rgba(58,22,48,.2);background:var(--rose);color:var(--tile-ink);box-shadow:var(--shadow);cursor:pointer;overflow-wrap:anywhere}
 .rc-tile:active{transform:scale(.98)}
 .cn-tl{background:var(--lav)}
+.vy-tl{background:var(--mint);flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px}
+.vy-tl small{display:block;font-family:"Nunito",sans-serif;font-size:.8rem;font-weight:700;opacity:.8}
+.vy-tl b{font-family:"Nunito",sans-serif;font-size:1.35rem;font-weight:800;color:var(--berry)}
 @media (min-width:560px){.rc-tiles{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-color-scheme: dark){.rc-tile{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(0,0,0,.45)}}
 .sub-grid{margin-top:16px}
@@ -495,7 +498,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(t==="home")homeSum();
     if(t==="vianoce")render();
     if(t==="akcie")renderA();
-    if(t==="vyplaty")renderV();
+    if(t==="vyplaty"){vOpen=null;renderV()}
     if(t==="zaloha")openZ();
     if(t==="naklady")renderNS();
     if(t==="naklady-suroviny"){srEdit=null;renderSR();srSync()}
@@ -1670,13 +1673,22 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(u.par||N)L.push('<span'+(pd>VPARMAX?' class="warn"':'')+'>Paragraf '+y+': '+fN(pd)+' dní ('+fN(u.par)+' h) zo '+VPARMAX+(pd>VPARMAX?' ⚠ prekročený limit':'')+'</span>');
     return L.length?'<div class="small">'+L.join(' · ')+'</div>':'';
   }
+  var vMode=(function(){try{return localStorage.getItem("mt_vview")||"list"}catch(e){return "list"}})(),vOpen=null;
+  function vSw(){return '<div class="rc-sw" role="group" aria-label="Zobrazenie"><button data-act="vMode" data-m="list" aria-pressed="'+(vMode!=="tiles")+'">☰ Zoznam</button><button data-act="vMode" data-m="tiles" aria-pressed="'+(vMode==="tiles")+'">▦ Dlaždice</button></div>'}
   function vMonthView(){
     var en=vEntries(vMonth),ps=vPeopleIn(vMonth);
     var h='<div class="card"><div class="mbar"><button class="x" data-act="vPrev" aria-label="Predchádzajúci mesiac">‹</button><h3>'+ymLabel(vMonth)+'</h3><button class="x" data-act="vNext" aria-label="Ďalší mesiac">›</button></div></div>';
     var nImp=0,nSent=0;ps.forEach(function(p){var e=en[p.id]||{};if(e.imported)nImp++;if(e.sent)nSent++});
     h+='<div class="v-sum"><div class="v-st"><b id="vMonthSum">'+eur0(vMonthSum(vMonth))+'</b><span>Výplaty spolu</span></div><div class="v-st"><b>'+ps.length+'</b><span>Ľudia v mesiaci</span></div><div class="v-st"><b>'+nImp+' z '+ps.length+'</b><span>Dochádzka načítaná</span></div><div class="v-st"><b>'+nSent+' z '+ps.length+'</b><span>E-maily poslané</span></div></div>';
     if(!VS.people.length)return h+'<div class="empty"><strong>Zatiaľ tu nie sú žiadni ľudia.</strong>Pridaj ich v záložke Ľudia alebo nahraj údaje v záložke Záloha.</div>';
+    var tl=vMode==="tiles",op=tl&&vOpen&&ps.some(function(p){return p.id===vOpen});
+    if(tl&&!op){
+      h+=vSw()+'<div class="rc-tiles">'+ps.map(function(p){var t=vTotal(p,en[p.id]||{});return '<button class="rc-tile vy-tl" data-act="vOpen" data-id="'+p.id+'"><span>'+esc(p.name)+(p.type==="brig"?' <small>brigádnik</small>':'')+'</span><b>'+(t==null?"—":eur0(t))+'</b></button>'}).join("")+'</div>';
+      return h;
+    }
+    if(op)h+='<button class="back" data-act="vBack">‹ Späť</button>';else h+=vSw();
     ps.forEach(function(p){
+      if(op&&p.id!==vOpen)return;
       var e=en[p.id]||{},t=vTotal(p,e);
       h+='<div class="card" data-p="'+p.id+'"><div class="line" style="border:0"><h3>'+esc(p.name)+(p.type==="brig"?' <span class="small">brigádnik</span>':'')+'</h3><strong class="vtot vt">'+(t==null?"—":eur0(t))+'</strong></div>';
       {
@@ -1731,7 +1743,14 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function vPeopleView(){
     var h='<div class="card"><h3>Pridať osobu</h3><div class="form"><input class="grow" id="vNewName" placeholder="Meno"><select id="vNewType"><option value="emp">Zamestnanec</option><option value="brig">Brigádnik</option></select><button class="btn" data-act="vAddP">Pridať</button></div></div>';
+    var tl=vMode==="tiles",op=tl&&vOpen&&VS.people.some(function(p){return p.id===vOpen});
+    if(tl&&!op){
+      h+=vSw()+'<div class="rc-tiles">'+VS.people.map(function(p){return '<button class="rc-tile vy-tl" data-act="vOpen" data-id="'+p.id+'"><span>'+esc(p.name)+(p.active===false?' <small>skrytá</small>':'')+'</span></button>'}).join("")+'</div>';
+      return h+vGsView();
+    }
+    if(op)h+='<button class="back" data-act="vBack">‹ Späť</button>';else h+=vSw();
     VS.people.forEach(function(p,i){
+      if(op&&p.id!==vOpen)return;
       h+='<div class="card" data-p="'+p.id+'"><div class="line" style="border:0"><h3>'+esc(p.name)+(p.active===false?' <span class="small">skrytá</span>':'')+'</h3><span>'+(i?'<button class="x" data-act="vUp" aria-label="Posunúť vyššie">↑</button>':'')+'<button class="x" data-act="vDelP">Zmazať</button></span></div><div class="vgrid">';
       h+='<label>Meno<input class="vpin" data-k="name" value="'+esc(p.name)+'"></label>';
       h+='<label>Typ<select class="vpin" data-k="type"><option value="emp"'+(p.type!=="brig"?' selected':'')+'>Zamestnanec</option><option value="brig"'+(p.type==="brig"?' selected':'')+'>Brigádnik</option></select></label>';
@@ -1864,9 +1883,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   document.getElementById("vyplaty").addEventListener("click",function(ev){
     var t=ev.target.closest("button");if(!t)return;
-    if(t.dataset.vtab){vFlush();vSaveCfgNow();VT=t.dataset.vtab;renderV();return}
+    if(t.dataset.vtab){vFlush();vSaveCfgNow();VT=t.dataset.vtab;vOpen=null;renderV();return}
     var a=t.dataset.act;if(!a||a.charAt(0)!=="v")return;
     var card=t.closest("[data-p]"),pid=card&&card.dataset.p;
+    if(a==="vMode"){vFlush();vMode=t.dataset.m;vOpen=null;try{localStorage.setItem("mt_vview",vMode)}catch(err){}renderV();return}
+    if(a==="vOpen"){vFlush();vOpen=t.dataset.id;renderV();window.scrollTo(0,0);return}
+    if(a==="vBack"){vFlush();vSaveCfgNow();vOpen=null;renderV();window.scrollTo(0,0);return}
     if(a==="vPrev"||a==="vNext"){vFlush();vMonth=ymAdd(vMonth,a==="vPrev"?-1:1);renderV();return}
     if(a==="vGoto"){vMonth=t.dataset.ym;VT="month";renderV();window.scrollTo(0,0);return}
     if(a==="vRerate"){var e=vEntry(pid);e.rt=vRates(vPerson(pid));vQueue(vMonth);renderV();return}
