@@ -113,6 +113,24 @@ td.r,th.r{text-align:right}
 .warn{color:var(--berry);font-weight:700}
 .card.chk{border:2px solid var(--berry)}
 .o-card.flash{outline:3px solid #2E9E5B;outline-offset:2px;background:rgba(46,158,91,.10)}
+.o-lh{margin:22px 4px 0;font-size:1.25rem}
+.o-head{display:flex;align-items:center;gap:10px}
+.o-no{background:var(--berry);color:var(--berry-ink);font-weight:800;border-radius:10px;padding:3px 9px;font-size:.95rem;flex:none}
+.o-card h3.o-name{margin:0;flex:1;font-size:1.35rem;line-height:1.2;min-width:0}
+.o-ed{flex:none;display:flex}
+.o-tel{margin-top:6px;font-weight:600}.o-tel a{color:var(--ink);text-decoration:none}
+.o-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.85rem;font-weight:700}
+.chip.ok{background:rgba(46,158,91,.16);color:#2E9E5B}
+.chip.wait{background:var(--rose);color:var(--berry)}
+.chip.off{background:var(--line);color:var(--muted)}
+.chip.odb{background:var(--apri);color:var(--ink);border-radius:12px}
+.o-items{margin:10px 0 6px;border-top:1px solid var(--line)}
+.o-it{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.o-it b{white-space:nowrap}
+.o-sub{font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.o-note{margin:6px 0;font-size:.92rem}
+.o-foot{margin-top:6px}.o-price{font-weight:800;font-size:1.25rem}
 .o-card.flash h3:after{content:" ✓ uložené";color:#2E9E5B;font-size:.85rem;font-family:"Nunito",sans-serif}
 #toast.ok{background:#2E9E5B;color:#fff;font-size:1.08rem;padding:14px 20px;bottom:auto;top:calc(16px + env(safe-area-inset-top,0px));box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .vout table td,.vout table th{vertical-align:top}
@@ -587,13 +605,23 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<div class="form"><input class="num" id="oPrice" inputmode="decimal" placeholder="Cena €" value="'+(e&&e.p0?"0":e&&e.price?e.price:"")+'"><input class="grow" id="oNote" placeholder="Poznámka" value="'+esc(e&&e.note||"")+'"></div><div class="form"><input class="grow" id="oOdb" placeholder="Iný odber (napr. 21. 12. o 15:30), prázdne = 22. 12. 16–19 / 23. 12. 9–15" value="'+esc(e&&e.odb||"")+'"></div>';
     h+='<div class="form"><button class="btn" data-act="addOrder">'+(e?'Uložiť zmeny':'Uložiť objednávku')+'</button>'+(e?'<button class="x" data-act="cancelEdit">Zrušiť</button>':'')+'</div></div>';
     if(!S.orders.length)h+='<div class="empty"><strong>Zatiaľ žiadne objednávky.</strong></div>';
-    else h+='<div class="form" style="margin-top:14px"><input class="grow" id="oQ" type="search" placeholder="Hľadať meno, telefón alebo číslo" value="'+esc(oQ)+'"><select id="oSort"><option value="abc"'+(oSort==="abc"?' selected':'')+'>Podľa abecedy</option><option value="no"'+(oSort==="no"?' selected':'')+'>Podľa čísla</option></select></div><div class="empty" id="oNone" hidden>Nič sa nenašlo.</div>';
+    else h+='<h3 class="o-lh">Zoznam objednávok ('+S.orders.length+')</h3><div class="form"><input class="grow" id="oQ" type="search" placeholder="Hľadať meno, telefón alebo číslo" value="'+esc(oQ)+'"><select id="oSort"><option value="abc"'+(oSort==="abc"?' selected':'')+'>Podľa abecedy</option><option value="no"'+(oSort==="no"?' selected':'')+'>Podľa čísla</option></select></div><div class="empty" id="oNone" hidden>Nič sa nenašlo.</div>';
     ordSorted().forEach(function(o){
       var bl=[],cl=[];
-      o.lines.forEach(function(l){if(l.kind==="mix"){bl.push('Mix koláčov × '+l.qty+(l.note?' ('+esc(l.note)+')':''));return}var c=l.kind==="box"?box(l.id):cake(l.id);if(!c)return;(l.kind==="box"?bl:cl).push(esc(c.name)+' × '+l.qty)});
-      var ls=bl.join(', ')+(bl.length&&cl.length?'<br>':'')+(cl.length?'Koláče: '+cl.join(', '):'');
-      var pr=oPrice(o);
-      h+='<div class="card o-card'+(o.id===oFlash?' flash':'')+'" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'><div class="line" style="border:0"><h3>#'+o.no+' '+esc(o.name)+'</h3><span><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div><div class="small">'+esc(o.contact)+'</div><div>'+ls+'</div>'+(o.odb?'<div class="small warn">Iný odber: '+esc(o.odb)+'</div>':'')+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+(isChk(o.note)?'⚠ ':'Poznámka: ')+esc(o.note)+'</div>':'')+(pr||o.p0?'<div class="small">Cena spolu: '+eur(pr)+' s DPH</div>':'')+(o.sms==="no"?'<div class="small">SMS sa neposiela · <button class="linkbtn" data-act="smsUndo">zrušiť</button></div>':o.sms?'<div class="small">✓ SMS odoslaná '+esc(new Date(o.sms).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+' · <button class="linkbtn" data-act="smsUndo">zrušiť značku</button></div>':'')+(phone(o.contact)&&o.sms!=="no"&&(canSms()||!o.sms)?'<div class="form">'+(canSms()?'<a class="btn'+(o.sms?' ghost':'')+'" data-sms="'+o.id+'" href="'+smsHref(o)+'">'+(o.sms?'Poslať SMS znova':'Poslať SMS')+'</a>':'')+(o.sms?'':'<button class="x" data-act="smsNo">Bez SMS</button>')+'</div>':'')+'</div>';
+      o.lines.forEach(function(l){if(l.kind==="mix"){bl.push([ 'Mix koláčov'+(l.note?' ('+esc(l.note)+')':''),l.qty]);return}var c=l.kind==="box"?box(l.id):cake(l.id);if(!c)return;(l.kind==="box"?bl:cl).push([esc(c.name),l.qty])});
+      function it(x){return '<div class="o-it"><span>'+x[0]+'</span><b>'+x[1]+' ks'+'</b></div>'}
+      var pr=oPrice(o),hasPr=pr||o.p0,dt=o.sms&&o.sms!=="no"?new Date(o.sms).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+      var chips=(o.sms==="no"?'<span class="chip off">Bez SMS</span>':o.sms?'<span class="chip ok">✓ SMS odoslaná '+esc(dt)+'</span>':phone(o.contact)?'<span class="chip wait">SMS neodoslaná</span>':'<span class="chip off">Bez telefónu</span>')+(o.odb?'<span class="chip odb">📅 Odber '+esc(o.odb)+'</span>':'');
+      h+='<div class="card o-card'+(o.id===oFlash?' flash':'')+'" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'>'+
+        '<div class="o-head"><span class="o-no">#'+o.no+'</span><h3 class="o-name">'+esc(o.name)+'</h3><span class="o-ed"><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div>'+
+        (o.contact?'<div class="o-tel">'+(phone(o.contact)?'<a href="tel:'+esc(phone(o.contact))+'">📞 '+esc(o.contact)+'</a>':esc(o.contact))+'</div>':'')+
+        '<div class="o-chips">'+chips+'</div>'+
+        '<div class="o-items">'+bl.map(it).join("")+(cl.length?'<div class="o-sub">Koláče navyše</div>'+cl.map(it).join(""):'')+'</div>'+
+        (o.note?'<div class="o-note'+(isChk(o.note)?' warn':'')+'">'+(isChk(o.note)?'⚠ ':'📝 ')+esc(o.note)+'</div>':'')+
+        '<div class="o-foot"><span class="o-price">'+(hasPr?eur(pr):'cena nezadaná')+'</span>'+(hasPr?'<span class="small"> s DPH</span>':'')+'</div>'+
+        (o.sms&&o.sms!=="no"||o.sms==="no"?'<div class="small" style="margin-top:6px">'+(o.sms==="no"?'SMS sa neposiela · ':'')+'<button class="linkbtn" data-act="smsUndo">'+(o.sms==="no"?'zrušiť':'zrušiť značku odoslania')+'</button></div>':'')+
+        (phone(o.contact)&&o.sms!=="no"&&(canSms()||!o.sms)?'<div class="form">'+(canSms()?'<a class="btn'+(o.sms?' ghost':'')+'" data-sms="'+o.id+'" href="'+smsHref(o)+'">'+(o.sms?'Poslať SMS znova':'Poslať SMS')+'</a>':'')+(o.sms?'':'<button class="x" data-act="smsNo">Bez SMS</button>')+'</div>':'')+
+        '</div>';
     });
     h+='<div class="card"><h3>Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></div>';
     return h;
