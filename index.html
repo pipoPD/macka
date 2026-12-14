@@ -266,6 +266,15 @@ a.v-st:active{transform:scale(.98)}
 .rc-tile{font:inherit;font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:1.1rem;line-height:1.2;text-align:left;display:flex;align-items:flex-end;min-height:100px;padding:14px;border-radius:20px;border:2px solid rgba(58,22,48,.08);border-bottom:5px solid rgba(58,22,48,.2);background:var(--rose);color:var(--tile-ink);box-shadow:var(--shadow);cursor:pointer;overflow-wrap:anywhere}
 .rc-tile:active{transform:scale(.98)}
 .cn-tl{background:var(--lav)}
+.tl2{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px}
+.tl2 small{display:block;font-family:"Nunito",sans-serif;font-size:.8rem;font-weight:700;opacity:.85}
+.tl2 b{font-family:"Nunito",sans-serif;font-size:1.2rem;font-weight:800;color:var(--berry)}
+.tl2 b.warn{color:#C0392B}
+.tl2 b.mut{color:var(--muted);font-size:.95rem}
+.mk-tl{font-size:1rem}
+.sr-tl,.mk-tl{background:var(--sand)}.o-tl{background:var(--xmas)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.ok{background:#2E9E5B}.dot.wait{background:var(--berry)}.dot.off{background:#9A8790}
 .vy-tl{background:var(--mint);flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px}
 .vy-tl small{display:block;font-family:"Nunito",sans-serif;font-size:.8rem;font-weight:700;opacity:.8}
 .vy-tl b{font-family:"Nunito",sans-serif;font-size:1.35rem;font-weight:800;color:var(--berry)}
@@ -501,7 +510,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(t==="vyplaty"){vOpen=null;renderV()}
     if(t==="zaloha")openZ();
     if(t==="naklady")renderNS();
-    if(t==="naklady-suroviny"){srEdit=null;renderSR();srSync()}
+    if(t==="naklady-suroviny"){srEdit=null;srSel=null;renderSR();srSync()}
     if(t==="naklady-marze"||t==="naklady-cukraren"||t==="naklady-firma"){mkView=null;mkPend=false;renderM();srSync()}
     if(t==="vianoce")srSync();
     if(t==="recepty"){rcView=rcNext||null;rcNext=null;rcDraft=null;renderR()}
@@ -654,6 +663,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   var ADR="M. R. Štefánika 32, Prievidza";
   // zbalené „Ďalšie možnosti“ si pamätajú, či sú otvorené, aj po prekreslení
   var OPEN={};
+  // prepínač Zoznam / Dlaždice; voľba sa pamätá v localStorage pod kľúčom k
+  function vwGet(k){try{return localStorage.getItem(k)||"list"}catch(e){return "list"}}
+  function vwSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function swHtml(act,mode){return '<div class="rc-sw" role="group" aria-label="Zobrazenie"><button data-act="'+act+'" data-m="list" aria-pressed="'+(mode!=="tiles")+'">☰ Zoznam</button><button data-act="'+act+'" data-m="tiles" aria-pressed="'+(mode==="tiles")+'">▦ Dlaždice</button></div>'}
   document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.keep)OPEN[d.dataset.keep]=d.open},true);
   function dOpen(k){return ' data-keep="'+k+'"'+(OPEN[k]?" open":"")}
   function odbTxt(o){return o.odb?"Odber "+String(o.odb).trim().replace(/[.!\s]+$/,"")+" na adrese "+ADR+". Poprosíme o potvrdenie objednávky.":"Odber 22. 12. od 16:00 do 19:00 alebo 23. 12. od 9:00 do 15:00 na adrese "+ADR+". Poprosíme o potvrdenie objednávky a ktorý deň odberu Vám vyhovuje."}
@@ -717,9 +730,14 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='<label class="o-lb" for="oNote">Poznámka (do SMS nejde)</label><input id="oNote" value="'+esc(e&&e.note||"")+'"></div>';
       h+='<div class="o-summ" id="oSumm"></div><div class="o-btns"><button class="btn" data-act="addOrder">'+(e?'Uložiť zmeny':'Uložiť objednávku')+'</button><button class="btn ghost" data-act="cancelEdit">Zrušiť</button></div></div>';
     }
+    var oTl=oMode==="tiles",oOp=oTl&&oSel&&S.orders.some(function(o){return o.id===oSel});
     if(!S.orders.length)h+='<div class="empty"><strong>Zatiaľ žiadne objednávky.</strong></div>';
+    else if(oOp)h+='<button class="back" data-act="oBack" style="margin-top:16px">‹ Späť na objednávky</button>';
     else h+='<h3 class="o-lh">Zoznam objednávok ('+S.orders.length+')</h3><div class="form"><input class="grow" id="oQ" type="search" placeholder="Hľadať meno, telefón alebo číslo" value="'+esc(oQ)+'"><select id="oSort"><option value="abc"'+(oSort==="abc"?' selected':'')+'>Podľa abecedy</option><option value="no"'+(oSort==="no"?' selected':'')+'>Podľa čísla</option></select></div><div class="empty" id="oNone" hidden>Nič sa nenašlo.</div>';
+    if(S.orders.length&&!oOp)h+=swHtml("oMode",oMode);
+    if(oTl&&!oOp)h+='<div class="rc-tiles">'+ordSorted().map(function(o){var st=o.sms==="no"?"off":o.sms?"ok":phone(o.contact)?"wait":"off",pr=oPrice(o);return '<button class="rc-tile tl2 o-tl" data-act="oSel" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'><small><i class="dot '+st+'"></i>#'+o.no+'</small><span>'+esc(o.name)+'</span><b>'+(pr||o.p0?eur(pr):'—')+'</b></button>'}).join("")+'</div>';
     ordSorted().forEach(function(o){
+      if(oTl&&!oOp)return;if(oOp&&o.id!==oSel)return;
       var bl=[],cl=[];
       o.lines.forEach(function(l){if(l.kind==="mix"){bl.push([ 'Mix koláčov'+(l.note?' ('+esc(l.note)+')':''),l.qty]);return}var c=l.kind==="box"?box(l.id):cake(l.id);if(!c)return;(l.kind==="box"?bl:cl).push([esc(c.name),l.qty])});
       function it(x){return '<div class="o-it"><span>'+x[0]+'</span><b>'+x[1]+' ks'+'</b></div>'}
@@ -747,11 +765,11 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     el.innerHTML=(bx.length||nk?'<b>Spolu:</b> '+bx.concat(nk?[nk+' koláčov navyše']:[]).join(', '):'Zatiaľ nič nevybrané.')+'<div class="o-sp">'+eur(pr)+'</div>'}
   function ckRow(id,name,qty,nw){return '<div class="line o-ckr"><span>'+esc(name)+(nw?' <span class="tag">nový</span>':'')+'</span><input class="num o-ck" data-id="'+esc(id)+'"'+(nw?' data-new="'+esc(nw)+'"':'')+' inputmode="numeric" placeholder="ks" value="'+qty+'"><button class="x" data-act="oCkDel" aria-label="Odobrať koláč">×</button></div>'}
   function cakeByName(n){var k=cnPlain(String(n||"").trim());return S.cakes.filter(function(c){return cnPlain(String(c.name).trim())===k})[0]}
-  var oOpen=false,oFlash=null,oQ="",oSort=(function(){try{return localStorage.getItem("mt_osort")||"abc"}catch(e){return "abc"}})();
+  var oOpen=false,oFlash=null,oQ="",oMode=vwGet("mt_oview"),oSel=null,oSort=(function(){try{return localStorage.getItem("mt_osort")||"abc"}catch(e){return "abc"}})();
   function ordSorted(){var a=S.orders.slice();if(oSort==="abc")a.sort(function(x,y){return String(x.name).localeCompare(String(y.name),"sk")||(x.no-y.no)});else a.sort(function(x,y){return x.no-y.no});return a}
   function oMatch(o,q){q=cnPlain(String(q||"").trim());if(!q)return true;if(/^[#\d\s+]+$/.test(q))q=q.replace(/[\s+]/g,"");
     var hs=cnPlain(o.name)+" "+String(o.contact||"").replace(/\D/g,"")+" #"+o.no;return q.split(/\s+/).every(function(w){return hs.indexOf(w)>=0})}
-  function oFilter(){var n=0;document.querySelectorAll("#v-body .o-card").forEach(function(c){var o=S.orders.filter(function(x){return x.id===c.dataset.id})[0],ok=!o||oMatch(o,oQ);c.hidden=!ok;if(ok)n++});var e=document.getElementById("oNone");if(e)e.hidden=n>0}
+  function oFilter(){var n=0;document.querySelectorAll("#v-body .o-card,#v-body .o-tl").forEach(function(c){var o=S.orders.filter(function(x){return x.id===c.dataset.id})[0],ok=!o||oMatch(o,oQ);c.hidden=!ok;if(ok)n++});var e=document.getElementById("oNone");if(e)e.hidden=n>0}
   // SMS ide poslať len z mobilu (Android, iPhone, iPad); na počítači sa tlačidlá SMS nezobrazujú
   function canSms(){var u=navigator.userAgent||"";return /Android|iPhone|iPad|iPod|Mobi/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)}
   function smsHref(o){return 'sms:'+phone(o.contact)+'?&body='+encodeURIComponent(smsText(o))}
@@ -928,9 +946,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   document.getElementById("vianoce").addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t)return;
-    if(t.dataset.tab){tab=t.dataset.tab;ssSet("mt_vtab",tab);editId=null;kGroup=null;kCake=null;render();return}
+    if(t.dataset.tab){oSel=null;tab=t.dataset.tab;ssSet("mt_vtab",tab);editId=null;kGroup=null;kCake=null;render();return}
     var a=t.dataset.act;if(!a)return;
     var card=t.closest(".card"),id=card&&card.dataset.id;
+    if(a==="oMode"){oMode=t.dataset.m;oSel=null;vwSet("mt_oview",oMode);render();return}
+    if(a==="oSel"){oSel=t.dataset.id;render();var oc=document.querySelector("#v-body .o-card");if(oc)oc.scrollIntoView({block:"start"});return}
+    if(a==="oBack"){oSel=null;render();var ol=document.querySelector("#v-body .o-lh");if(ol)ol.scrollIntoView({block:"start"});return}
     if(a==="kOpen"){kGroup=t.dataset.g;kCake=null;render();window.scrollTo(0,0);return}
     if(a==="kCake"){kCake=t.dataset.c;kEd=false;render();window.scrollTo(0,0);return}
     if(a==="kBack"){kEd=false;if(kCake)kCake=null;else kGroup=null;render();window.scrollTo(0,0);return}
@@ -1203,7 +1224,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   // sheet = ID Google tabuľky s cenami (načíta ju Apps Script, akcia „suroviny“, najviac raz za hodinu), sync = čas posledného načítania
   // Norma je v recepte: recept.batch = ks z dávky (chýba = 1), recept.items[{name,qty,unit:g|kg|ml|l|ks,ingId}]; koláč vo Vianociach má recId (staré cake.items ostávajú ako záloha)
   var srSyncing=false,srSyncErr="",srTry=0;
-  var SR={items:[]},srGot=false,srUn=null,srEdit=null,srQ="",srPend=false,lastSR="";
+  var SR={items:[]},srGot=false,srUn=null,srEdit=null,srQ="",srPend=false,lastSR="",srMode=vwGet("mt_srview"),srSel=null;
   var srRef=cfgOk?doc(db,"apps","suroviny"):null;
   var UF={kg:["g",1000],l:["ml",1000],ks:["ks",1]};
   function startSR(){
@@ -1300,8 +1321,17 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     lnk+=lnkOk?'</details>':'</div>';
     if(lnkOk)h+='<div class="small" style="margin:10px 4px 0">Ceny z tabuľky, naposledy načítané '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+'.</div>';
     if(!SR.items.length){el.innerHTML=h+lnk+'<div class="empty"><strong>Katalóg je prázdny.</strong>Prepoj tabuľku s cenami nižšie alebo pridaj suroviny ručne.</div>';return}
-    h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div><div class="card" id="srList">';
+    var sTl=srMode==="tiles",sOp=sTl&&srSel&&ing(srSel);
+    if(sOp)h+='<button class="back" data-act="sBack" style="margin-top:12px">‹ Späť na suroviny</button><div class="card" id="srList">';
+    else if(sTl){
+      h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div>'+swHtml("sMode",srMode)+'<div class="rc-tiles" id="srList">';
+      SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){var u=unitCost(g),egg=eggG(g.name)&&eggItem()&&eggItem()!==g;
+        h+='<button class="rc-tile tl2 sr-tl" data-act="sSel" data-id="'+g.id+'" data-s="'+esc(cnPlain(g.name+" "+(g.sup||"")))+'"><span>'+esc(g.name)+'</span><b'+(u===null&&!egg?' class="warn"':'')+'>'+(egg?'nepoužíva sa':u===null?'bez ceny':e2(u*UF[g.unit][1]).replace(/ /g,"\u00a0")+'/'+g.unit)+'</b></button>'});
+      el.innerHTML=h+'</div>'+lnk;srFilter();return;
+    }
+    else h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div>'+swHtml("sMode",srMode)+'<div class="card" id="srList">';
     SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){
+      if(sOp&&g.id!==srSel)return;
       if(srEdit===g.id){
         h+='<div class="sr-row" data-id="'+g.id+'" style="display:block">'+srForm(g)+'<div class="form"><button class="btn" data-act="sSave">Uložiť</button><button class="btn ghost" data-act="sCancel">Zrušiť</button><button class="x" data-act="sDel">Zmazať</button></div></div>';
         return;
@@ -1313,10 +1343,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       var egg=eggG(g.name)&&eggItem()&&eggItem()!==g;
       h+='<div class="sr-row" data-id="'+g.id+'" data-s="'+esc(cnPlain(g.name+" "+(g.sup||"")))+'"><div><b>'+esc(g.name)+(egg?'<span class="tag">nepoužíva sa</span>':u===null?'<span class="tag">bez ceny</span>':'')+'</b>'+(egg?'<span class="small">Vajcia, žĺtky a bielky sa počítajú cez „'+esc(eggItem().name)+'“.'+(ro?'':' <button class="linkbtn" data-act="sDel">Zmazať</button>')+'<br></span>':'')+'<span class="small">'+info.join(" · ")+(g.note?'<br>'+esc(g.note):'')+'</span></div>'+(ro?'':'<button class="x" data-act="sEdit">Upraviť</button>')+'</div>';
     });
-    el.innerHTML=h+'</div>'+lnk;
+    if(sOp){var used=[];allNorms().forEach(function(n){if((n.items||[]).some(function(it){return ingOf(it)===sOp})&&used.indexOf(n.name)<0)used.push(n.name)});used.sort(function(a,b){return a.localeCompare(b,"sk")});
+      h+='</div><div class="card"><h3>Používa sa v ('+used.length+')</h3>'+(used.length?used.map(function(n){return '<div class="line">'+esc(n)+'</div>'}).join(""):'<div class="small">Žiadny recept ju nepoužíva.</div>');}
+    el.innerHTML=h+'</div>'+(sOp?'':lnk);
     srFilter();
   }
-  function srFilter(){var q=cnPlain(srQ.trim());document.querySelectorAll("#srList .sr-row[data-s]").forEach(function(r){r.hidden=!!q&&r.dataset.s.indexOf(q)<0})}
+  function srFilter(){var q=cnPlain(srQ.trim());document.querySelectorAll("#srList [data-s]").forEach(function(r){r.hidden=!!q&&r.dataset.s.indexOf(q)<0})}
   function srIn(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#sr-body")&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.id!=="srQ")}
   function srRefresh(){if(document.getElementById("naklady-suroviny").hidden)return;if(srEdit||srIn()){srPend=true;return}renderSR()}
   document.getElementById("sr-body").addEventListener("focusout",function(){if(!srPend)return;setTimeout(function(){if(srIn()||srEdit)return;srPend=false;renderSR()},600)});
@@ -1389,6 +1421,9 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   document.getElementById("sr-body").addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t||!t.dataset.act||!srGot)return;
     var a=t.dataset.act,row=t.closest(".sr-row"),id=row&&row.dataset.id,g=id&&ing(id);
+    if(a==="sMode"){srMode=t.dataset.m;srSel=null;vwSet("mt_srview",srMode);renderSR();return}
+    if(a==="sSel"){srSel=t.dataset.id;renderSR();window.scrollTo(0,0);return}
+    if(a==="sBack"){srSel=null;srEdit=null;renderSR();window.scrollTo(0,0);return}
     if(a==="sSheet"){var v=document.getElementById("srSheet").value,si=sheetId(v);if(v.trim()&&!si){alert("Toto nevyzerá ako odkaz na Google tabuľku.");return}SR.sheet=si;SR.sync="";srSyncErr="";srTry=0;srSave();renderSR();if(si)srSync(true);toast(si?"Tabuľka prepojená":"Prepojenie zrušené");return}
     if(a==="sSync"){srTry=0;srSync(true);return}
     if(a==="sAdd"){
@@ -1988,7 +2023,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   // Údaje: apps/marze {dph, rez, odpis, kart, popl, ciel, odv, hod, hodM, fix:[{id,name,sum,per:m|r,cat:c|f}]}
   // percentá a sumy: "" = nezadané (počíta sa ako 0 a ukáže sa „chýba“); fix = fixné náklady bez DPH (cat c = Cukráreň, f = Firma; per r = ročne)
   // recept.min = minúty aktívnej práce na 1 dávku; varianta cenníka {rec = id receptu, q = ks receptu v cene za celok}
-  var MK=null,mkGot=false,mkUn=null,mkView=null,mkPend=false,mkSeeding=false;
+  var mkMode=vwGet("mt_mkview"),MK=null,mkGot=false,mkUn=null,mkView=null,mkPend=false,mkSeeding=false;
   var mkRef=cfgOk?doc(db,"apps","marze"):null;
   var MK_FIX=[["c","Nájom"],["c","Elektrina"],["c","Plyn"],["c","Voda a stočné"],["c","Odpad"],["c","Upratovanie a sanitácia"],["c","Údržba a opravy"],
     ["f","Účtovníctvo"],["f","Poistenie"],["f","Internet a telefón"],["f","Pokladňa a terminál"],["f","Leasing a splátky strojov"],["f","Odpisy strojov"],["f","Marketing"],["f","Bankové poplatky"],["f","Softvér a predplatné"]];
@@ -2079,6 +2114,11 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     rows.sort(function(a,b){var ar=a.c.r?0:1,br=b.c.r?0:1;return ar-br||(ar?a.name.localeCompare(b.name,"sk"):a.c.m-b.c.m)});
     var h='<p class="sub">Koláče z cenníka (ceny s DPH), od najnižšej marže. Ťukni na koláč pre rozpis nákladov.</p>';
     var w=mkWarn(S);if(w.length)h+='<div class="card"><div class="small"><span class="warn">Chýba:</span> '+esc(w.join(", "))+'. Kým to nedoplníš, počíta sa ako 0, takže marža vychádza vyššia, než je.</div></div>';
+    h+=swHtml("mMode",mkMode);
+    if(mkMode==="tiles"){
+      h+='<div class="rc-tiles">'+rows.map(function(x){var c=x.c,low=c.r&&(c.zisk<0||(S.ciel&&c.m<S.ciel));return '<button class="rc-tile tl2 mk-tl" data-act="mOpen" data-k="'+esc(x.key)+'"><span>'+esc(x.name)+'</span><small>'+cnPrice(x.v)+'</small><b'+(low?' class="warn"':c.r?'':' class="mut"')+'>'+(c.r?pc(c.m):'bez receptu')+'</b></button>'}).join("")+'</div>';
+      return h+mkSetView(S);
+    }
     h+='<div class="card"><table class="nw"><thead><tr><th>Koláč</th><th class="r">Predaj<div class="small">bez DPH</div></th><th class="r">Náklad</th><th class="r">Marža</th></tr></thead><tbody>';
     if(!rows.length)h+='<tr><td colspan="4" class="small">V cenníku koláčov nie sú položky s cenou.</td></tr>';
     rows.forEach(function(x){
@@ -2088,6 +2128,11 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       else h+='<td class="r">'+e2(c.pn)+'</td><td class="r">'+e2(c.cost)+'</td><td class="r"><span'+(low||c.zisk<0?' class="warn"':'')+'>'+pc(c.m)+'</span><div class="small">'+e2(c.zisk)+'</div></td></tr>';
     });
     h+='</tbody></table><div class="small">Náklad = suroviny a obaly + straty + práca + réžia + neodpredané kusy + poplatky za karty. Marža = zisk z predajnej ceny bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div></div>';
+    h+=mkSetView(S);
+    return h;
+  }
+  function mkSetView(S){
+    var h="";
     h+='<details class="card"'+dOpen("mkp")+'><summary>Ďalšie možnosti – práca a réžia</summary>';
     h+='<div class="line"><span>Cena 1 hodiny práce<div class="small">'+(mkSet("hod")?'zadaná ručne':S.L.n?'z Výplat, priemer '+S.L.n+' mes. ('+e2(S.L.rate)+'/h)'+(mkP("odv")?' + odvody '+pc(mkP("odv")):''):'Výplaty zatiaľ nemajú hodiny')+'</div></span><strong>'+(S.hod?e2(S.hod):'<span class="warn">chýba</span>')+'</strong></div>';
     h+='<div class="line"><span>Fixné náklady za mesiac<div class="small"><a href="#naklady/cukraren">Cukráreň</a> '+e2(mkFixM("c"))+' · <a href="#naklady/firma">Firma</a> '+e2(mkFixM("f"))+'</div></span><strong>'+(S.fix?e2(S.fix):'<span class="warn">chýba</span>')+'</strong></div>';
@@ -2144,6 +2189,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     el.addEventListener("click",function(e){
       var t=e.target.closest("button");if(!t||!t.dataset.act||!mkGot)return;
       var a=t.dataset.act;
+      if(a==="mMode"){mkMode=t.dataset.m;vwSet("mt_mkview",mkMode);renderM();return}
       if(a==="mOpen"){mkView=t.dataset.k;renderM();window.scrollTo(0,0);return}
       if(a==="mBack"){mkView=null;renderM();window.scrollTo(0,0);return}
       if(a==="mRecOpen"){rcNext=t.dataset.id;location.hash="#recepty";return}

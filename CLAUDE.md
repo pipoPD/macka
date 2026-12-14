@@ -35,7 +35,7 @@
 - Zmeny v `cennik-web.js` sa do existujúcej databázy nepremietnu samé (treba jednorazovú úpravu s príznakom ako `napSeed`/`kolDel`, alebo úpravu v appke).
 
 ## Sekcie (hlavné menu)
-Výplaty: Mesiac a Ľudia majú prepínač Zoznam/Dlaždice (`mt_vview`), dlaždica otvorí kartu osoby.
+Prepínač Zoznam/Dlaždice (voľba v localStorage): Recepty `mt_rcview`, Cenník `mt_cnview`, Výplaty Mesiac a Ľudia `mt_vview`, Suroviny `mt_srview`, Marže `mt_mkview`, Vianoce Objednávky `mt_oview`; dlaždica otvorí detail (kartu).
 Akcie (sezónne akcie, prebiehajúce hore, ukončené dole; zoznam `AKCIE` v kóde, ďalšie akcie podľa vzoru Vianoc) → Vianoce 2026 (hotové; tlačidlo Ukončiť akciu je na konci záložky Krabičky; Koláče: krabička → koláč → detail s normou z prepojeného receptu, koláče sa nepridávajú a normy sa nenahrávajú (normy sú v Receptoch); Objednávky: nová/úprava, zoznam, SMS; nákupný zoznam s cenami a marža krabičiek), Recepty a normy (jedna sekcia, dlaždica Normy zrušená; zoznam podľa abecedy, prepínač Zoznam/Dlaždice (dlaždice len s názvom, voľba v localStorage `mt_rcview`), detail s alergénmi, normou s cenami a postupom po častiach, úprava normy aj textu, nahratie zo súboru; fotky zatiaľ nie), Cenník – Torty/Koláče/Nápoje (hotové; prepínač Zoznam/Dlaždice, dlaždica otvorí kartu položky, voľba v localStorage `mt_cnview`), Výplaty (hotové), Záloha (hotová), Náklady – Suroviny (katalóg s cenami, hotový), Náklady – Marže koláčov (suroviny a obaly + straty + práca + réžia + neodpredané + poplatky za karty, DPH 23 %, cieľová marža a odporúčaná cena), Náklady – Cukráreň a Firma (fixné mesačné náklady pre réžiu).
 Kalendár a Správy boli zámerne odstránené, nevracať ich.
 
