@@ -112,6 +112,9 @@ td.r,th.r{text-align:right}
 .btn.sm{padding:7px 12px;font-size:.88rem}
 .warn{color:var(--berry);font-weight:700}
 .card.chk{border:2px solid var(--berry)}
+.o-card.flash{outline:3px solid #2E9E5B;outline-offset:2px;background:rgba(46,158,91,.10)}
+.o-card.flash h3:after{content:" ✓ uložené";color:#2E9E5B;font-size:.85rem;font-family:"Nunito",sans-serif}
+#toast.ok{background:#2E9E5B;color:#fff;font-size:1.08rem;padding:14px 20px;bottom:auto;top:calc(16px + env(safe-area-inset-top,0px));box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .vout table td,.vout table th{vertical-align:top}
 .vout table{font-size:.9rem;table-layout:auto}
 .vout td,.vout th{padding:6px 3px}
@@ -413,7 +416,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
 
   function norm(v){if(Array.isArray(v))return v.map(norm);if(v&&typeof v==="object"){var o={};Object.keys(v).sort().forEach(function(k){if(v[k]!==undefined)o[k]=norm(v[k])});return o}return v}
   function ser(v){return JSON.stringify(norm(v))}
-  function toast(t){var el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},4000)}
+  function toast(t){var el=document.getElementById("toast");el.classList.remove("ok");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},4000)}
+  function okToast(t){var el=document.getElementById("toast");toast("✓ "+t);el.classList.add("ok");clearTimeout(okToast.t);okToast.t=setTimeout(function(){el.classList.remove("ok")},4000)}
   function fail(err){console.error(err);toast("Chyba: "+((err&&err.code)||(err&&err.message)||"uloženie zlyhalo"))}
   function ready(){return gotCfg&&gotOrders}
   function save(){
@@ -589,14 +593,14 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       o.lines.forEach(function(l){if(l.kind==="mix"){bl.push('Mix koláčov × '+l.qty+(l.note?' ('+esc(l.note)+')':''));return}var c=l.kind==="box"?box(l.id):cake(l.id);if(!c)return;(l.kind==="box"?bl:cl).push(esc(c.name)+' × '+l.qty)});
       var ls=bl.join(', ')+(bl.length&&cl.length?'<br>':'')+(cl.length?'Koláče: '+cl.join(', '):'');
       var pr=oPrice(o);
-      h+='<div class="card o-card" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'><div class="line" style="border:0"><h3>#'+o.no+' '+esc(o.name)+'</h3><span><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div><div class="small">'+esc(o.contact)+'</div><div>'+ls+'</div>'+(o.odb?'<div class="small warn">Iný odber: '+esc(o.odb)+'</div>':'')+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+(isChk(o.note)?'⚠ ':'Poznámka: ')+esc(o.note)+'</div>':'')+(pr||o.p0?'<div class="small">Cena spolu: '+eur(pr)+' s DPH</div>':'')+(o.sms==="no"?'<div class="small">SMS sa neposiela · <button class="linkbtn" data-act="smsUndo">zrušiť</button></div>':o.sms?'<div class="small">✓ SMS odoslaná '+esc(new Date(o.sms).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+' · <button class="linkbtn" data-act="smsUndo">zrušiť značku</button></div>':'')+(phone(o.contact)&&o.sms!=="no"&&(canSms()||!o.sms)?'<div class="form">'+(canSms()?'<a class="btn'+(o.sms?' ghost':'')+'" data-sms="'+o.id+'" href="'+smsHref(o)+'">'+(o.sms?'Poslať SMS znova':'Poslať SMS')+'</a>':'')+(o.sms?'':'<button class="x" data-act="smsNo">Bez SMS</button>')+'</div>':'')+'</div>';
+      h+='<div class="card o-card'+(o.id===oFlash?' flash':'')+'" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'><div class="line" style="border:0"><h3>#'+o.no+' '+esc(o.name)+'</h3><span><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div><div class="small">'+esc(o.contact)+'</div><div>'+ls+'</div>'+(o.odb?'<div class="small warn">Iný odber: '+esc(o.odb)+'</div>':'')+(o.note?'<div class="small'+(isChk(o.note)?' warn':'')+'">'+(isChk(o.note)?'⚠ ':'Poznámka: ')+esc(o.note)+'</div>':'')+(pr||o.p0?'<div class="small">Cena spolu: '+eur(pr)+' s DPH</div>':'')+(o.sms==="no"?'<div class="small">SMS sa neposiela · <button class="linkbtn" data-act="smsUndo">zrušiť</button></div>':o.sms?'<div class="small">✓ SMS odoslaná '+esc(new Date(o.sms).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+' · <button class="linkbtn" data-act="smsUndo">zrušiť značku</button></div>':'')+(phone(o.contact)&&o.sms!=="no"&&(canSms()||!o.sms)?'<div class="form">'+(canSms()?'<a class="btn'+(o.sms?' ghost':'')+'" data-sms="'+o.id+'" href="'+smsHref(o)+'">'+(o.sms?'Poslať SMS znova':'Poslať SMS')+'</a>':'')+(o.sms?'':'<button class="x" data-act="smsNo">Bez SMS</button>')+'</div>':'')+'</div>';
     });
     h+='<div class="card"><h3>Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></div>';
     return h;
   }
   function ckRow(id,name,qty,nw){return '<div class="line"><span>'+esc(name)+(nw?' <span class="tag">nový</span>':'')+'</span><input class="num o-ck" data-id="'+esc(id)+'"'+(nw?' data-new="'+esc(nw)+'"':'')+' inputmode="numeric" placeholder="ks" value="'+qty+'"><button class="x" data-act="oCkDel" aria-label="Odobrať koláč">×</button></div>'}
   function cakeByName(n){var k=cnPlain(String(n||"").trim());return S.cakes.filter(function(c){return cnPlain(String(c.name).trim())===k})[0]}
-  var oQ="",oSort=(function(){try{return localStorage.getItem("mt_osort")||"abc"}catch(e){return "abc"}})();
+  var oFlash=null,oQ="",oSort=(function(){try{return localStorage.getItem("mt_osort")||"abc"}catch(e){return "abc"}})();
   function ordSorted(){var a=S.orders.slice();if(oSort==="abc")a.sort(function(x,y){return String(x.name).localeCompare(String(y.name),"sk")||(x.no-y.no)});else a.sort(function(x,y){return x.no-y.no});return a}
   function oMatch(o,q){q=cnPlain(String(q||"").trim());if(!q)return true;if(/^[#\d\s+]+$/.test(q))q=q.replace(/[\s+]/g,"");
     var hs=cnPlain(o.name)+" "+String(o.contact||"").replace(/\D/g,"")+" #"+o.no;return q.split(/\s+/).every(function(w){return hs.indexOf(w)>=0})}
@@ -820,11 +824,15 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(editId){
         var eo=S.orders.filter(function(o){return o.id===editId})[0];
         if(eo){eo.name=nme;eo.contact=ct;eo.lines=lines.concat(legacy0);eo.price=pr0;eo.note=nt;if(od)eo.odb=od;else delete eo.odb;if(z0)eo.p0=1;else delete eo.p0}
-        editId=null;
+        editId=null;var sv=eo,msg=eo?"Zmeny v objednávke č. "+eo.no+" sú uložené":"";
       }else{
         var mx=0;S.orders.forEach(function(o){if(o.no>mx)mx=o.no});
-        S.orders.push({id:uid(),no:mx+1,name:nme,contact:ct,lines:lines,price:pr0,note:nt,odb:od||undefined,p0:z0?1:undefined});
+        var sv={id:uid(),no:mx+1,name:nme,contact:ct,lines:lines,price:pr0,note:nt,odb:od||undefined,p0:z0?1:undefined},msg="Objednávka č. "+sv.no+" "+nme+" je uložená";
+        S.orders.push(sv);
       }
+      save();render();
+      if(sv){okToast(msg);oFlash=sv.id;clearTimeout(okToast.f);okToast.f=setTimeout(function(){oFlash=null;var x=document.querySelector('#v-body .o-card.flash');if(x)x.classList.remove("flash")},6000);render();var fc=document.querySelector('#v-body .o-card[data-id="'+sv.id+'"]');if(fc&&!fc.hidden)fc.scrollIntoView({behavior:"smooth",block:"center"})}
+      return;
     }
     else if(a==="editOrder"){editId=t.dataset.id||id;render();window.scrollTo(0,0);var nf=document.getElementById("oName");if(nf)nf.focus();return}
     else if(a==="cancelEdit"){editId=null;render();return}
