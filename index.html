@@ -594,7 +594,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<div class="card"><h3>Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></div>';
     return h;
   }
-  function ckRow(id,name,qty,nw){return '<div class="line"><span>'+esc(name)+(nw?' <span class="tag">nový</span>':'')+'</span><input class="num o-ck" data-id="'+esc(id)+'"'+(nw?' data-new="'+esc(nw)+'"':'')+' inputmode="numeric" placeholder="ks" value="'+qty+'"></div>'}
+  function ckRow(id,name,qty,nw){return '<div class="line"><span>'+esc(name)+(nw?' <span class="tag">nový</span>':'')+'</span><input class="num o-ck" data-id="'+esc(id)+'"'+(nw?' data-new="'+esc(nw)+'"':'')+' inputmode="numeric" placeholder="ks" value="'+qty+'"><button class="x" data-act="oCkDel" aria-label="Odobrať koláč">×</button></div>'}
   function cakeByName(n){var k=cnPlain(String(n||"").trim());return S.cakes.filter(function(c){return cnPlain(String(c.name).trim())===k})[0]}
   var oQ="",oSort=(function(){try{return localStorage.getItem("mt_osort")||"abc"}catch(e){return "abc"}})();
   function ordSorted(){var a=S.orders.slice();if(oSort==="abc")a.sort(function(x,y){return String(x.name).localeCompare(String(y.name),"sk")||(x.no-y.no)});else a.sort(function(x,y){return x.no-y.no});return a}
@@ -795,6 +795,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     }
     else if(a==="kRec"){var kr=recOf(cake(id));if(!kr)return;rcNext=kr.id;location.hash="#recepty";return}
     else if(a==="kNewRec"){if(!rcGot)return;var kc=cake(id),nr0={id:uid(),name:kc.name,cat:"",yield:"",alg:[],note:"",parts:[],items:JSON.parse(JSON.stringify(kc.items||[]))};if(kc.batch>1)nr0.batch=kc.batch;RC.items.push(nr0);kc.recId=nr0.id;rcSave();toast("Recept vytvorený")}
+    else if(a==="oCkDel"){var rw=t.closest(".line");if(rw)rw.remove();return}
     else if(a==="oCkAdd"){
       var sel=document.getElementById("oCkSel"),qn=Math.round(num(document.getElementById("oCkQ").value)),cid=sel.value,cn="",nw="";
       if(!cid){alert("Vyber koláč.");return}
