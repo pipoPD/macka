@@ -16,7 +16,7 @@
 - Beží na GitHub Pages: https://pipopd.github.io/macka/ (vetva `main`, koreň). Po pushi do `main` sa sama aktualizuje do 1–2 minút.
 - Statická PWA bez build kroku: `index.html` (HTML + CSS + JS v jednom), `cennik-web.js`, `firebase-config.js`, `sw.js`, `manifest.webmanifest`, ikony.
 - **Pri každej zmene kódu zvýš verziu cache v `sw.js`** (`mt-cache-vN`).
-- Vzhľad: krémové pozadie, farebné zaoblené dlaždice, písma Fraunces (nadpisy) a Nunito (text), tmavý režim.
+- Vzhľad: krémové pozadie, farebné zaoblené dlaždice, písma Fraunces (nadpisy) a Nunito (text), tmavý režim. Jednotný štýl podľa Vianoc: karty s bordovým pruhom vľavo a bordovým nadpisom, tučné čísla, záložky v mriežke s ikonami, súhrnné dlaždice `.v-sum`/`.v-st` (farba podľa sekcie cez `--sec`).
 
 ## Firebase
 - Projekt `mackine-torty` (plán Spark, bez automatických záloh), SDK 10.14.1 z gstatic, offline cache zapnutá.

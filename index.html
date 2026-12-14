@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
 <style>
 :root{
-  --bg:#FFF8F4; --surface:#FFFFFF; --ink:#2B1B24; --muted:#7C6670; --line:#F1E0E6;
+  --bg:#FFF8F4; --surface:#FFFFFF; --ink:#2B1B24; --muted:#5E4752; --line:#F1E0E6;
   --berry:#B3245F; --berry-ink:#FFFFFF; --shadow:0 6px 20px rgba(122,31,75,.10);
   --rose:#FBDDE8; --pist:#E1EFCB; --apri:#FDE3C4; --blue:#DCE4FA; --lav:#E8DDF7; --mint:#D3EFE6; --sand:#F3E6D2; --xmas:#F8D7D3;
   --tile-ink:#3A1630; --ic:rgba(255,255,255,.72);
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#1B1117; --surface:#2A1B24; --ink:#F8EAF0; --muted:#BFA7B3; --line:#3E2A35;
+    --bg:#1B1117; --surface:#2A1B24; --ink:#F8EAF0; --muted:#D6C2CC; --line:#3E2A35;
     --berry:#F08DB5; --berry-ink:#2B0F1D; --shadow:0 6px 20px rgba(0,0,0,.35);
     --rose:#4A2438; --pist:#2F4026; --apri:#4D3A22; --blue:#2A3250; --lav:#3A2A50; --mint:#21413A; --sand:#463A2A; --xmas:#4E2427;
     --tile-ink:#F8EAF0; --ic:rgba(255,255,255,.12);
@@ -74,10 +74,11 @@ h2{font-size:1.7rem;margin-bottom:4px}
 .empty{margin-top:22px;padding:28px 20px;border:2px dashed var(--line);border-radius:20px;color:var(--muted);text-align:center}
 .empty strong{display:block;color:var(--ink);font-size:1.1rem;margin-bottom:4px}
 .row{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:18px 20px;border-radius:20px;background:var(--blue);color:var(--tile-ink);text-decoration:none;font-weight:700;font-size:1.1rem;box-shadow:var(--shadow)}
-.tabs{display:flex;gap:6px;margin:16px 0 8px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;overflow-x:auto;scrollbar-width:none}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:16px 0 8px;padding:6px;background:var(--surface);border:2px solid var(--line);border-radius:18px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1 0 auto;font:inherit;font-weight:700;font-size:.92rem;padding:9px 14px;border-radius:999px;border:0;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
-.tabs button[aria-selected="true"]{background:var(--berry);color:var(--berry-ink)}
+.tabs button{font:inherit;font-weight:700;font-size:.95rem;padding:11px 6px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.tabs button span{display:block;font-size:1.15rem;line-height:1.2}
+.tabs button[aria-selected="true"]{background:var(--berry);color:var(--berry-ink);box-shadow:0 3px 10px rgba(179,36,95,.3)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
 .card h3{margin:0 0 8px;font-size:1.2rem}
 .line{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -131,22 +132,20 @@ td.r,th.r{text-align:right}
 .o-summ{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--xmas);color:var(--tile-ink);font-weight:600}
 .o-sp{font-size:1.5rem;font-weight:800;margin-top:2px}
 .o-btns{display:flex;gap:8px;margin-top:12px}.o-btns .btn:first-child{flex:1;padding:15px;font-size:1.1rem}
-#vianoce{--muted:#5E4752}
-@media (prefers-color-scheme: dark){#vianoce{--muted:#D6C2CC}}
-#vianoce .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-radius:18px;padding:6px;gap:6px;overflow:visible;border-width:2px}
-#vianoce .tabs button{padding:11px 6px;font-size:.95rem;border-radius:12px;color:var(--ink);background:var(--bg)}
-#vianoce .tabs button[aria-selected="true"]{background:var(--berry);color:var(--berry-ink);box-shadow:0 3px 10px rgba(179,36,95,.3)}
+#vianoce .tabs{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+#vianoce .tabs button span{display:inline;font-size:inherit}
 .v-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
 .v-sum:empty{display:none}
-.v-st{background:var(--xmas);border-radius:14px;padding:10px 12px;color:var(--tile-ink)}
-.v-st b{display:block;font-size:1.3rem;line-height:1.2}
+.v-st{background:var(--sec,var(--xmas));border-radius:14px;padding:10px 12px;color:var(--tile-ink)}
+.v-st b{display:block;font-size:1.3rem;line-height:1.2;overflow-wrap:anywhere}
 .v-st span{font-size:.82rem;font-weight:700;opacity:.85}
-#v-body .card{border-left:6px solid var(--berry)}
-#v-body .card.o-card{border-left-width:1px}
-#v-body .card h3{color:var(--berry)}
-#v-body .o-card h3.o-name{color:var(--ink)}
-#v-body td.r{font-weight:700;white-space:nowrap}
-#v-body td .small{font-weight:600}
+.card{border-left:6px solid var(--berry)}
+.card.o-card{border-left-width:1px}
+.card h3{color:var(--berry)}
+.o-card h3.o-name{color:var(--ink)}
+td.r{font-weight:700;white-space:nowrap}
+td .small{font-weight:600}
+.card .line strong{font-weight:800}
 #v-body .v-plan{background:var(--apri);font-weight:800;font-size:1.1rem;border:2px solid var(--berry)}
 .o-head{display:flex;align-items:center;gap:10px}
 .o-no{background:var(--berry);color:var(--berry-ink);font-weight:800;border-radius:10px;padding:3px 9px;font-size:.95rem;flex:none}
@@ -230,6 +229,23 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
 .sr-row:last-child{border-bottom:0}
 .sr-row b{display:block}
 .tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--apri);color:var(--tile-ink);margin-left:6px}
+#recepty{--sec:var(--rose)}#cennik,#cennik-torty,#cennik-kolace,#cennik-napoje{--sec:var(--lav)}#vyplaty{--sec:var(--mint)}#naklady,#naklady-cukraren,#naklady-firma,#naklady-marze,#naklady-suroviny{--sec:var(--sand)}#zaloha{--sec:var(--pist)}
+section>h2{font-size:2rem;color:var(--ink)}
+section>.sub{font-weight:600}
+.row{font-family:"Fraunces",Georgia,serif;font-size:1.25rem;padding:20px 22px}
+.row.r-cennik{background:var(--lav)}.row.r-naklady{background:var(--sand)}.row.r-akcie{background:var(--xmas)}
+.row>span[aria-hidden]{font-family:"Nunito",sans-serif;font-size:1.6rem;font-weight:800;color:var(--berry);line-height:1}
+button.row.kb .kt{font-weight:700}
+.row .small{font-family:"Nunito",system-ui,sans-serif}
+button.row.kb>span[aria-hidden]{font-size:1.6rem;font-weight:800;color:var(--berry)}
+.vgrid label{font-size:.88rem;font-weight:700;color:var(--ink)}
+.vgrid label.chk{font-weight:600}
+.rc-lbl,.f-h{font-family:"Fraunces",Georgia,serif;font-size:1.1rem;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0;margin-top:16px;padding-top:12px;border-top:2px solid var(--line)}
+.cn-v{border-top:2px solid var(--line);padding-top:10px;margin-top:12px}
+.cn-v .cn-h strong{font-family:"Fraunces",Georgia,serif;font-size:1.05rem}
+.btn{padding:11px 20px}
+.small strong{color:var(--ink)}
+.sr-row b{font-size:1.02rem}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
 @media (min-width:560px){.tile{min-height:190px}}
@@ -339,10 +355,10 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
     <a class="back" href="#">‹ Späť</a>
     <h2>Výplaty</h2>
     <div class="tabs" role="tablist">
-      <button role="tab" data-vtab="month">Mesiac</button>
-      <button role="tab" data-vtab="year">Prehľad</button>
-      <button role="tab" data-vtab="people">Ľudia</button>
-      <button role="tab" data-vtab="backup">Záloha</button>
+      <button role="tab" data-vtab="month"><span aria-hidden="true">📅</span>Mesiac</button>
+      <button role="tab" data-vtab="year"><span aria-hidden="true">📊</span>Prehľad</button>
+      <button role="tab" data-vtab="people"><span aria-hidden="true">👥</span>Ľudia</button>
+      <button role="tab" data-vtab="backup"><span aria-hidden="true">💾</span>Záloha</button>
     </div>
     <div id="vy-body"></div>
   </section>
@@ -356,6 +372,7 @@ table.nw td.r,table.nw th.r{white-space:nowrap}
   <section id="naklady" hidden>
     <a class="back" href="#">‹ Späť</a>
     <h2>Náklady</h2>
+    <div id="nSum" class="v-sum"></div>
     <a class="row r-naklady" href="#naklady/marze"><span>Marže koláčov</span><span aria-hidden="true">›</span></a>
     <a class="row r-naklady" href="#naklady/cukraren"><span>Cukráreň</span><span aria-hidden="true">›</span></a>
     <a class="row r-naklady" href="#naklady/firma"><span>Firma</span><span aria-hidden="true">›</span></a>
@@ -431,6 +448,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(t==="akcie")renderA();
     if(t==="vyplaty")renderV();
     if(t==="zaloha")openZ();
+    if(t==="naklady")renderNS();
     if(t==="naklady-suroviny"){srEdit=null;renderSR();srSync()}
     if(t==="naklady-marze"||t==="naklady-cukraren"||t==="naklady-firma"){mkView=null;mkPend=false;renderM();srSync()}
     if(t==="vianoce")srSync();
@@ -1060,18 +1078,18 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function rcEditView(){
     var d=rcDraft,h='<button class="back" data-act="rCancel">‹ Zrušiť</button><div class="card rc-ed"><h3>'+(d.id?'Upraviť recept':'Nový recept')+'</h3>';
-    h+='<div class="vgrid"><label class="full">Názov<input id="rName" value="'+esc(d.name||"")+'"></label><label class="full">Výťažnosť<input id="rYield" value="'+esc(d.yield||"")+'" placeholder="napr. z dávky 45 ks"></label></div><div class="rc-lbl">Alergény</div><div class="vgrid">'+ALG.map(function(t,n){return n?'<label class="chk"><input type="checkbox" class="r-alg" value="'+n+'"'+(algList(d.alg).indexOf(n)>=0?' checked':'')+'> '+n+' '+t+'</label>':''}).join("")+'</div><div class="vgrid">';
+    h+='<div class="f-h" style="border:0;padding-top:0;margin-top:6px">Základ</div><div class="vgrid"><label class="full">Názov<input id="rName" value="'+esc(d.name||"")+'"></label><label class="full">Výťažnosť<input id="rYield" value="'+esc(d.yield||"")+'" placeholder="napr. z dávky 45 ks"></label></div><div class="rc-lbl">Alergény</div><div class="vgrid">'+ALG.map(function(t,n){return n?'<label class="chk"><input type="checkbox" class="r-alg" value="'+n+'"'+(algList(d.alg).indexOf(n)>=0?' checked':'')+'> '+n+' '+t+'</label>':''}).join("")+'</div><div class="vgrid">';
     h+='</div><div class="rc-lbl">Norma na 1 dávku</div><div class="form" style="align-items:center;margin-top:4px"><span class="small">Z dávky je</span><input class="num" id="rBatch" inputmode="numeric" value="'+batchOf(d)+'"><span class="small">ks · práca</span><input class="num" id="rMin" inputmode="numeric" value="'+(num(d.min)?d.min:"")+'" placeholder="min"><span class="small">min na dávku</span></div>';
     h+='<datalist id="srList">'+SR.items.map(function(g){return '<option value="'+esc(g.name)+'">'}).join("")+'</datalist>';
     (d.items||[]).forEach(function(it,i){
       h+='<div class="form rc-n" style="margin-top:6px"><input class="grow n-name" list="srList" value="'+esc(it.name||"")+'" placeholder="Surovina"><input class="num n-qty" inputmode="decimal" value="'+(it.qty===""||it.qty==null?"":String(it.qty).replace(".",","))+'" placeholder="Množstvo"><select class="n-unit">'+["g","kg","ml","l","ks"].map(function(u){return '<option'+(it.unit===u?' selected':'')+'>'+u+'</option>'}).join("")+'</select><button class="x" data-act="rDelIng" data-i="'+i+'" aria-label="Zmazať surovinu">✕</button></div>';
     });
-    h+='<div class="form"><button class="btn ghost" data-act="rAddIng">Pridať surovinu</button></div>';
+    h+='<div class="form"><button class="btn ghost" data-act="rAddIng">Pridať surovinu</button></div><div class="rc-lbl">Postup po častiach</div>';
     (d.parts||[]).forEach(function(p,i){
       h+='<div class="rc-part rc-p" style="border-top:1px solid var(--line);padding-top:10px"><div class="vgrid"><label class="full">Časť<input class="p-t" value="'+esc(p.t||"")+'" placeholder="napr. Korpus"></label><label class="full">Suroviny<textarea class="p-ingr">'+esc(p.ingr||"")+'</textarea></label><label class="full">Postup<textarea class="p-steps">'+esc(p.steps||"")+'</textarea></label></div><button class="x" data-act="rDelPart" data-i="'+i+'">Zmazať časť</button></div>';
     });
     h+='<div class="form"><button class="btn ghost" data-act="rAddPart">Pridať časť</button></div>';
-    h+='<div class="vgrid"><label class="full">Poznámka<textarea id="rNote">'+esc(d.note||"")+'</textarea></label></div>';
+    h+='<div class="rc-lbl">Poznámka</div><div class="vgrid"><label class="full">Poznámka<textarea id="rNote">'+esc(d.note||"")+'</textarea></label></div>';
     h+='<div class="form"><button class="btn" data-act="rSave">Uložiť</button><button class="btn ghost" data-act="rCancel">Zrušiť</button>'+(d.id?'<button class="x" data-act="rDel">Zmazať recept</button>':'')+'</div></div>';
     return h;
   }
@@ -1406,7 +1424,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     return h+'</div>';
   }
   function cnEditView(it,isNew){
-    var h='<div class="card cn-item" data-id="'+esc(it.id)+'"><h3>'+(isNew?'Nová položka':'Upraviť položku')+'</h3><div class="vgrid">';
+    var h='<div class="card cn-item" data-id="'+esc(it.id)+'"><h3>'+(isNew?'Nová položka':'Upraviť položku')+'</h3><div class="f-h" style="border:0;padding-top:0;margin-top:6px">Základ</div><div class="vgrid">';
     h+='<label class="full">Názov<input class="cf" data-k="name" value="'+esc(it.name||"")+'" placeholder="napr. Veterník"></label>';
     h+='<label class="full">Popis<input class="cf" data-k="desc" value="'+esc(it.desc||"")+'" placeholder="napr. veľkosť, zloženie"></label>';
     h+='<label>Platné od<input class="cf" data-k="valid" value="'+esc(it.valid||"")+'" placeholder="napr. 15. 1. 2026"></label></div>';
@@ -1420,7 +1438,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='<label class="chk"><input type="checkbox" class="cv" data-k="od"'+(v.od?' checked':'')+'> cena „od“</label></div></div>';
     });
     h+='<div class="form"><button class="btn" data-act="cAddVar" style="background:var(--lav);color:var(--tile-ink)">+ Varianta</button></div>';
-    h+='<div class="vgrid"><label class="full">Príchute<textarea class="cf" data-k="flav" placeholder="oddelené čiarkou">'+esc(it.flav||"")+'</textarea></label>';
+    h+='<div class="f-h">Príchute a poznámka</div><div class="vgrid"><label class="full">Príchute<textarea class="cf" data-k="flav" placeholder="oddelené čiarkou">'+esc(it.flav||"")+'</textarea></label>';
     h+='<label class="full">Poznámka<textarea class="cf" data-k="note">'+esc(it.note||"")+'</textarea></label></div>';
     h+='<div class="form"><button class="btn" data-act="cSave">Uložiť</button><button class="x" data-act="cCancel">Zrušiť</button>';
     if(!isNew)h+='<button class="x" data-act="cUp">↑ Vyššie</button><button class="x" data-act="cDel" style="margin-left:auto">Zmazať</button>';
@@ -1615,7 +1633,9 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function vMonthView(){
     var en=vEntries(vMonth),ps=vPeopleIn(vMonth);
-    var h='<div class="card"><div class="mbar"><button class="x" data-act="vPrev" aria-label="Predchádzajúci mesiac">‹</button><h3>'+ymLabel(vMonth)+'</h3><button class="x" data-act="vNext" aria-label="Ďalší mesiac">›</button></div><div class="line" style="border:0;margin-top:6px"><span>Výplaty spolu</span><strong class="vtot" id="vMonthSum">'+eur0(vMonthSum(vMonth))+'</strong></div></div>';
+    var h='<div class="card"><div class="mbar"><button class="x" data-act="vPrev" aria-label="Predchádzajúci mesiac">‹</button><h3>'+ymLabel(vMonth)+'</h3><button class="x" data-act="vNext" aria-label="Ďalší mesiac">›</button></div></div>';
+    var nImp=0,nSent=0;ps.forEach(function(p){var e=en[p.id]||{};if(e.imported)nImp++;if(e.sent)nSent++});
+    h+='<div class="v-sum"><div class="v-st"><b id="vMonthSum">'+eur0(vMonthSum(vMonth))+'</b><span>Výplaty spolu</span></div><div class="v-st"><b>'+ps.length+'</b><span>Ľudia v mesiaci</span></div><div class="v-st"><b>'+nImp+' z '+ps.length+'</b><span>Dochádzka načítaná</span></div><div class="v-st"><b>'+nSent+' z '+ps.length+'</b><span>E-maily poslané</span></div></div>';
     if(!VS.people.length)return h+'<div class="empty"><strong>Zatiaľ tu nie sú žiadni ľudia.</strong>Pridaj ich v záložke Ľudia alebo nahraj údaje v záložke Záloha.</div>';
     ps.forEach(function(p){
       var e=en[p.id]||{},t=vTotal(p,e);
@@ -1930,7 +1950,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function mkSave(){if(mkGot)setDoc(mkRef,JSON.parse(ser(MK))).catch(fail)}
   function mkOn(){return ["naklady-marze","naklady-cukraren","naklady-firma"].some(function(id){return !document.getElementById(id).hidden})}
   function mkIn(){var a=document.activeElement;return !!(a&&a.closest&&a.closest(".mk-body")&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))}
-  function mkRefresh(){if(!mkOn())return;if(mkIn()){mkPend=true;return}renderM()}
+  function renderNS(){
+    var el=document.getElementById("nSum");if(!el)return;
+    if(!mkGot){el.innerHTML="";return}
+    var S=mkS();
+    el.innerHTML='<div class="v-st"><b>'+e2(mkFixM("c"))+'</b><span>Cukráreň za mesiac</span></div><div class="v-st"><b>'+e2(mkFixM("f"))+'</b><span>Firma za mesiac</span></div><div class="v-st"><b>'+(S.hod?e2(S.hod):"—")+'</b><span>Cena 1 hodiny práce</span></div><div class="v-st"><b>'+(S.rj?e2(S.rj):"—")+'</b><span>Réžia na 1 hodinu</span></div>';
+  }
+  function mkRefresh(){if(!document.getElementById("naklady").hidden)renderNS();if(!mkOn())return;if(mkIn()){mkPend=true;return}renderM()}
   function mkSet(k){return MK&&MK[k]!==""&&MK[k]!=null}
   function mkP(k){return mkSet(k)?num(MK[k]):0}
   function pc(n){return String(Math.round(n*10)/10).replace(".",",")+" %"}
@@ -2109,7 +2135,9 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function renderZ(){
     if(!zBody)return;
-    var h='<div class="card"><h3>Stav</h3>';
+    var h='';
+    if(zGot&&ZS&&ZS.last){var za=zAge();h+='<div class="v-sum"><div class="v-st"><b'+(za>ZOLD?' class="warn"':'')+'>'+esc(zWhen(ZS.last))+'</b><span>Posledná záloha</span></div>'+(zFiles?'<div class="v-st"><b>'+zFiles.length+'</b><span>Záloh na Disku</span></div>':'')+'<div class="v-st"><b>'+(ZS.docs||0)+'</b><span>Dokumentov</span></div><div class="v-st"><b>'+zSize(ZS.size||0)+'</b><span>Veľkosť</span></div></div>'}
+    h+='<div class="card"><h3>Stav</h3>';
     if(!zGot)h+='<div class="small">Načítavam…</div>';
     else if(ZS&&ZS.last){
       var a=zAge();
