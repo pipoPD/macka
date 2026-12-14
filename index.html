@@ -265,6 +265,7 @@ a.v-st:active{transform:scale(.98)}
 .rc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .rc-tile{font:inherit;font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:1.1rem;line-height:1.2;text-align:left;display:flex;align-items:flex-end;min-height:100px;padding:14px;border-radius:20px;border:2px solid rgba(58,22,48,.08);border-bottom:5px solid rgba(58,22,48,.2);background:var(--rose);color:var(--tile-ink);box-shadow:var(--shadow);cursor:pointer;overflow-wrap:anywhere}
 .rc-tile:active{transform:scale(.98)}
+.cn-tl{background:var(--lav)}
 @media (min-width:560px){.rc-tiles{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-color-scheme: dark){.rc-tile{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(0,0,0,.45)}}
 [hidden]{display:none!important}
@@ -475,7 +476,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(t==="naklady-marze"||t==="naklady-cukraren"||t==="naklady-firma"){mkView=null;mkPend=false;renderM();srSync()}
     if(t==="vianoce")srSync();
     if(t==="recepty"){rcView=rcNext||null;rcNext=null;rcDraft=null;renderR()}
-    if(t.indexOf("cennik-")===0){cnEdit=null;renderC(t.slice(7))}
+    if(t.indexOf("cennik-")===0){cnEdit=null;cnOpen=null;renderC(t.slice(7))}
     window.scrollTo(0,0);
   }
   window.addEventListener("hashchange",show);
@@ -1388,7 +1389,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   /* ---- Cenník ---- */
   // Údaje: apps/cennik {src, torty:[...], kolace:[...], napoje:[...]}; prvé naplnenie z cennik-web.js (verejný web)
   // Položka: {id,name,desc,valid,flav,note,vars:[{n,d,p,od,u,min}]}; u: ""=€, "ks"=€/ks, "+"=príplatok
-  var CN={src:"",torty:[],kolace:[],napoje:[]},cnGot=false,cnUn=null,cnEdit=null,cnDraft=null,cnSeeding=false,cnPending=false;
+  var CN={src:"",torty:[],kolace:[],napoje:[]},cnGot=false,cnUn=null,cnEdit=null,cnDraft=null,cnSeeding=false,cnPending=false,cnOpen=null,cnMode=(function(){try{return localStorage.getItem("mt_cnview")||"list"}catch(e){return "list"}})();
   var cnRef=cfgOk?doc(db,"apps","cennik"):null;
   function startC(){
     if(cnUn||!cfgOk)return;
@@ -1469,10 +1470,14 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function renderC(cat){
     var box=document.querySelector('.cn-body[data-cat="'+cat+'"]');if(!box)return;
     if(!cnGot){box.innerHTML='<div class="empty">Načítavam cenník…</div>';return}
-    var list=CN[cat]||[],h="";
+    var list=CN[cat]||[],h="",tl=cnMode==="tiles",op=tl&&cnOpen&&list.filter(function(x){return x.id===cnOpen})[0];
+    if(tl&&cnEdit&&cnDraft){box.innerHTML=cnEditView(cnDraft,cnEdit==="new");var e0=box.querySelector('.cn-item input.cf');if(e0&&cnEdit==="new"&&!e0.value)e0.focus();return}
+    if(op){box.innerHTML='<button class="back" data-act="cBack">‹ Späť</button>'+cnItemView(op);return}
     if(list.length>3)h+='<div class="form"><input class="grow cn-q" type="search" placeholder="Hľadať v cenníku…" aria-label="Hľadať v cenníku"></div>';
+    if(!cnEdit)h+='<div class="rc-sw" role="group" aria-label="Zobrazenie"><button data-act="cMode" data-m="list" aria-pressed="'+!tl+'">☰ Zoznam</button><button data-act="cMode" data-m="tiles" aria-pressed="'+tl+'">▦ Dlaždice</button></div>';
     if(!list.length&&!(cnEdit&&cnDraft))h+='<div class="empty"><strong>Zatiaľ tu nič nie je.</strong>Pridaj prvú položku tlačidlom nižšie.</div>';
-    list.forEach(function(it){h+=(cnEdit===it.id&&cnDraft)?cnEditView(cnDraft,false):cnItemView(it)});
+    if(tl&&list.length)h+='<div class="rc-tiles">'+list.map(function(it){return '<button class="rc-tile cn-tl" data-act="cOpen" data-id="'+esc(it.id)+'" data-s="'+esc(cnPlain([it.name,it.desc,it.flav,(it.vars||[]).map(function(v){return v.n+" "+v.d}).join(" ")].join(" ")))+'">'+esc(it.name)+'</button>'}).join("")+'</div>';
+    else list.forEach(function(it){h+=(cnEdit===it.id&&cnDraft)?cnEditView(cnDraft,false):cnItemView(it)});
     if(cnEdit==="new"&&cnDraft)h+=cnEditView(cnDraft,true);
     else h+='<div class="form" style="margin-top:16px"><button class="btn" data-act="cAdd">+ Pridať položku</button></div>';
     var web=CENNIK_WEB[cat];
@@ -1484,13 +1489,16 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     box.addEventListener("input",function(ev){
       if(!ev.target.classList.contains("cn-q"))return;
       var q=cnPlain(ev.target.value.trim());
-      box.querySelectorAll(".cn-item[data-s]").forEach(function(c){c.hidden=!!q&&c.dataset.s.indexOf(q)<0});
+      box.querySelectorAll(".cn-item[data-s],.cn-tl").forEach(function(c){c.hidden=!!q&&c.dataset.s.indexOf(q)<0});
     });
     box.addEventListener("click",function(ev){
       var t=ev.target.closest("button");if(!t||!t.dataset.act)return;
       var a=t.dataset.act,card=t.closest(".cn-item"),id=card&&card.dataset.id,list=CN[cat];
       function idx(){return list.findIndex(function(x){return x.id===id})}
       function done(){cnEdit=null;cnDraft=null;cnPending=false;renderC(cat)}
+      if(a==="cMode"){cnMode=t.dataset.m;cnOpen=null;try{localStorage.setItem("mt_cnview",cnMode)}catch(err){}renderC(cat);return}
+      if(a==="cOpen"){cnOpen=t.dataset.id;renderC(cat);window.scrollTo(0,0);return}
+      if(a==="cBack"){cnOpen=null;renderC(cat);window.scrollTo(0,0);return}
       if(a==="cEdit"){if(cnEdit)return toast("Najprv ulož alebo zruš rozpracovanú položku.");cnEdit=id;cnDraft=JSON.parse(JSON.stringify(list[idx()]));cnDraft.vars=cnDraft.vars||[];renderC(cat);return}
       if(a==="cAdd"){if(cnEdit)return toast("Najprv ulož alebo zruš rozpracovanú položku.");cnEdit="new";cnDraft={id:uid(),name:"",desc:"",valid:"",flav:"",note:"",vars:[{n:"",d:"",p:"",u:"ks"}]};renderC(cat);return}
       if(a==="cAddVar"){cnDraft=cnRead(card);cnDraft.vars.push({n:"",d:"",p:"",u:""});renderC(cat);return}
