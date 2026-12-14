@@ -372,7 +372,6 @@ a.v-st:active{transform:scale(.98)}
       <button role="tab" data-vtab="month"><span aria-hidden="true">📅</span>Mesiac</button>
       <button role="tab" data-vtab="year"><span aria-hidden="true">📊</span>Prehľad</button>
       <button role="tab" data-vtab="people"><span aria-hidden="true">👥</span>Ľudia</button>
-      <button role="tab" data-vtab="backup"><span aria-hidden="true">💾</span>Záloha</button>
     </div>
     <div id="vy-body"></div>
   </section>
@@ -708,7 +707,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
         (phone(o.contact)&&o.sms!=="no"&&(canSms()||!o.sms)?'<div class="form">'+(canSms()?'<a class="btn'+(o.sms?' ghost':'')+'" data-sms="'+o.id+'" href="'+smsHref(o)+'">'+(o.sms?'Poslať SMS znova':'Poslať SMS')+'</a>':'')+(o.sms?'':'<button class="x" data-act="smsNo">Bez SMS</button>')+'</div>':'')+
         '</div>';
     });
-    h+='<div class="card"><h3>Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></div>';
+    h+='<details class="card"><summary>Ďalšie možnosti</summary><h3 style="margin-top:10px">Nahrať objednávky zo súboru</h3><div class="small">Pridá len objednávky, ktoré v appke ešte nie sú (podľa mena a telefónu). Existujúce sa nemenia. Rovnako sa sem nahráva aj súbor s prevodom mixu na koláče.</div><div class="form"><input type="file" id="ordFile" accept="application/json,.json"></div></details>';
     return h;
   }
   function oSumUpd(){var el=document.getElementById("oSumm");if(!el)return;var ls=[],bx=[],nk=0;
@@ -1078,7 +1077,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       });
       h+='</div>';
     });
-    h+='<div class="card"><h3>Nahrať recepty zo súboru</h3><div class="small">Súbor macka-recepty (JSON). Recepty s rovnakým názvom sa nahradia, ostatné pribudnú.</div><div class="form"><input type="file" id="rcFile" accept="application/json,.json"></div></div>';
     return h;
   }
   function rcFilter(){
@@ -1285,8 +1283,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(!vGsOn())lnk+='<div class="small warn">Najprv nastav Google skript vo Výplatách (URL a kľúč).</div>';
     else if(SR.sheet)lnk+='<div class="small">'+(srSyncErr?'<span class="warn">Načítanie zlyhalo: '+esc(srSyncErr)+'</span>':SR.sync?'Naposledy načítané: '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})):'Zatiaľ nenačítané.')+'</div>';
     lnk+='</div>';
-    var imp='<div class="card"><h3>Nahrať ceny zo súboru</h3><div class="small">Záloha, keď nefunguje skript: Google Sheets → Súbor → Stiahnuť → CSV. Katalóg bude presne podľa súboru.</div><div class="form"><input type="file" id="srFile" accept=".csv,text/csv"></div></div>';
-    if(!SR.items.length){el.innerHTML=h+lnk+imp+'<div class="empty"><strong>Katalóg je prázdny.</strong>Prepoj tabuľku s cenami nižšie alebo pridaj suroviny ručne.</div>';return}
+    if(!SR.items.length){el.innerHTML=h+lnk+'<div class="empty"><strong>Katalóg je prázdny.</strong>Prepoj tabuľku s cenami nižšie alebo pridaj suroviny ručne.</div>';return}
     h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div><div class="card" id="srList">';
     SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){
       if(srEdit===g.id){
@@ -1300,7 +1297,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       var egg=eggG(g.name)&&eggItem()&&eggItem()!==g;
       h+='<div class="sr-row" data-id="'+g.id+'" data-s="'+esc(cnPlain(g.name+" "+(g.sup||"")))+'"><div><b>'+esc(g.name)+(egg?'<span class="tag">nepoužíva sa</span>':u===null?'<span class="tag">bez ceny</span>':'')+'</b>'+(egg?'<span class="small">Vajcia, žĺtky a bielky sa počítajú cez „'+esc(eggItem().name)+'“.'+(ro?'':' <button class="linkbtn" data-act="sDel">Zmazať</button>')+'<br></span>':'')+'<span class="small">'+info.join(" · ")+(g.note?'<br>'+esc(g.note):'')+'</span></div>'+(ro?'':'<button class="x" data-act="sEdit">Upraviť</button>')+'</div>';
     });
-    el.innerHTML=h+'</div>'+lnk+imp;
+    el.innerHTML=h+'</div>'+lnk;
     srFilter();
   }
   function srFilter(){var q=cnPlain(srQ.trim());document.querySelectorAll("#srList .sr-row[data-s]").forEach(function(r){r.hidden=!!q&&r.dataset.s.indexOf(q)<0})}
@@ -1496,7 +1493,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(cnEdit==="new"&&cnDraft)h+=cnEditView(cnDraft,true);
     else h+='<div class="form" style="margin-top:16px"><button class="btn" data-act="cAdd">+ Pridať položku</button></div>';
     var web=CENNIK_WEB[cat];
-    if(web&&web.length)h+='<details class="card"><summary>Pôvodné údaje</summary><div class="small" style="margin-top:6px">Ceny boli prevzaté z '+esc(cat==="napoje"?CENNIK_WEB.srcNapoje:(CN.src||CENNIK_WEB.src))+'. Ak sa niečo pokazí, dajú sa vrátiť do pôvodného stavu (tvoje úpravy v tejto časti sa stratia).</div><div class="form"><button class="x" data-act="cReset">Obnoviť pôvodné ceny</button></div></details>';
     box.innerHTML=h;
     var ed=box.querySelector('.cn-item input.cf');if(ed&&cnEdit==="new"&&!ed.value)ed.focus();
   }
@@ -1737,12 +1733,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     h+='<div class="small" style="margin-top:12px">Zmena sadzieb platí pre mesiace, ktoré ešte nie sú vyplnené. Už vyplnený mesiac si sadzby pamätá, pri ňom ich vieš prepnúť tlačidlom „použiť aktuálne“.</div>';
     return h;
   }
-  function vBackupView(){
-    var last="";try{last=localStorage.getItem("mt_last_backup_v")||""}catch(e){}
-    var h='<div class="card"><h3>Záloha výplat</h3><div class="small">Stiahne ľudí a všetky mesiace do súboru.</div><div class="small" style="margin-top:8px">'+(last?'Posledná záloha na tomto zariadení: '+esc(last):'Na tomto zariadení si zálohu výplat ešte nestiahol.')+'</div><div class="form"><button class="btn" data-act="vBackup">Stiahnuť zálohu</button></div></div>';
-    h+='<div class="card"><h3>Nahrať zo súboru</h3><div class="small">Nahradí všetky údaje vo Výplatách obsahom súboru. Takto sa nahrávajú aj údaje prevzaté z Google Sheetu.</div><div class="form"><input type="file" id="vRestoreFile" accept="application/json,.json"></div></div>';
-    return h;
-  }
+
   // --- Google dochádzka (Apps Script google-apps-script/Dochadzka.gs) ---
   function vGsOn(){return !!(VS.gs&&VS.gs.url&&VS.gs.token)}
   function vGsView(){
@@ -1843,7 +1834,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function renderV(){
     document.querySelectorAll("#vyplaty .tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.vtab===VT)});
-    vBody.innerHTML=!vReady()?'<div class="empty">Načítavam údaje…</div>':VT==="month"?vMonthView():VT==="year"?vYearView():VT==="people"?vPeopleView():vBackupView();
+    vBody.innerHTML=!vReady()?'<div class="empty">Načítavam údaje…</div>':VT==="month"?vMonthView():VT==="year"?vYearView():vPeopleView();
   }
   function vEntry(pid,ym){
     ym=ym||vMonth;
@@ -2187,14 +2178,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(zBusy==="restore")h+='<div class="small">Obnovujem… nezatváraj appku.</div>';
       h+='</div>';
     }
-    h+='<div class="card"><h3>Nastavenie (raz, na počítači)</h3>';
-    if(!vGsOn())h+='<div class="small warn">Najprv prepoj Script v časti Výplaty → Ľudia → Google dochádzka.</div>';
-    h+='<ol class="ksteps small"><li>Na <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> otvor projekt „Macka. Dochádzka“ a nahraď kód novým (tlačidlo nižšie). Ulož.</li>';
-    h+='<li>Vľavo <strong>Nastavenia projektu</strong> (ozubené koliesko) → zaškrtni <strong>Zobraziť súbor manifestu „appsscript.json“ v editore</strong>.</li>';
-    h+='<li>V Editore otvor <strong>appsscript.json</strong>, nahraď jeho obsah (tlačidlo Kopírovať manifest) a ulož.</li>';
-    h+='<li>Hore vyber funkciu <strong>zapniZalohu</strong> → <strong>Spustiť</strong> → povoľ prístup. Skript musí bežať pod Google účtom, ktorý vlastní Firebase projekt.</li>';
-    h+='<li><strong>Nasadiť → Spravovať nasadenia</strong> → ceruzka → Verzia: <strong>Nová verzia</strong> → Nasadiť.</li></ol>';
-    h+='<div class="form"><button class="btn sm" data-act="zCopy" data-f="Dochadzka.gs">Kopírovať kód skriptu</button><button class="btn sm ghost" data-act="zCopy" data-f="appsscript.json">Kopírovať manifest</button></div></div>';
     zBody.innerHTML=h;
   }
   function zDownload(name,obj){
