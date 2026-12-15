@@ -453,7 +453,7 @@ a.v-st:active{transform:scale(.98)}
 
   <section id="vianoce" hidden>
     <a class="back" href="#akcie">‹ Späť</a>
-    <h2>Vianoce 2026</h2>
+    <h2 id="akTitle">Akcia</h2>
     <p class="sub" id="vDoneTop" hidden>Akcia je ukončená.</p>
     <div id="vSum" class="v-sum"></div>
     <div class="tabs" role="tablist">
@@ -472,7 +472,7 @@ import {firebaseConfig} from "./firebase-config.js";
 import {CENNIK_WEB} from "./cennik-web.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,deleteDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,deleteDoc,writeBatch,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 (function(){
   var routes={"":"home","recepty":"recepty","normy":"recepty","akcie":"akcie","vianoce-2026":"vianoce","akcie/vianoce-2026":"vianoce","normy/vianoce-2026":"vianoce","cennik":"cennik","cennik/torty":"cennik-torty","cennik/kolace":"cennik-kolace","cennik/napoje":"cennik-napoje","vyplaty":"vyplaty","naklady":"naklady","naklady/cukraren":"naklady-cukraren","naklady/firma":"naklady-firma","naklady/suroviny":"naklady-suroviny","naklady/marze":"naklady-marze","zaloha":"zaloha"};
   var ids=["home","recepty","akcie","vianoce","cennik","cennik-torty","cennik-kolace","cennik-napoje","vyplaty","naklady","naklady-cukraren","naklady-firma","naklady-suroviny","naklady-marze","zaloha"];
@@ -481,36 +481,37 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
   function show(){
     var h=(location.hash||"").replace("#","");
-    if(!show.done&&!h){var sv=ssGet("mt_route");if(sv&&routes[sv]){h=sv;try{history.replaceState(null,"","#"+sv)}catch(e){}}}
+    if(!show.done&&!h){var sv=ssGet("mt_route");if(sv&&rt(sv)){h=sv;try{history.replaceState(null,"","#"+sv)}catch(e){}}}
     show.done=true;ssSet("mt_route",h);
-    var t=routes[h]||"home";
+    var t=rt(h)||"home";
     ids.forEach(function(id){document.getElementById(id).hidden=(id!==t)});
     if(t==="home")homeSum();
-    if(t==="vianoce")render();
-    if(t==="akcie")renderA();
+    if(t==="vianoce"){var ah=/^akcie\/(.+)$/.exec(h);akGo(ah&&ah[1]||VIAN.id)}
+    if(t==="akcie"){akNew=false;renderA()}
     if(t==="vyplaty"){vOpen=null;renderV()}
     if(t==="zaloha")openZ();
     if(t==="naklady")renderNS();
     if(t==="naklady-suroviny"){srEdit=null;srSel=null;renderSR();srSync()}
     if(t==="naklady-marze"||t==="naklady-cukraren"||t==="naklady-firma"){mkView=null;mkPend=false;renderM();srSync()}
     if(t==="vianoce")srSync();
+    if(t!=="vianoce")akWant=null;
     if(t==="recepty"){rcView=rcNext||null;rcNext=null;rcDraft=null;renderR()}
     if(t.indexOf("cennik-")===0){cnEdit=null;cnOpen=null;renderC(t.slice(7))}
     window.scrollTo(0,0);
   }
+  // #akcie/<id> = obrazovka akcie (spoločná pre všetky akcie)
+  function rt(h){return routes[h]||(/^akcie\/./.test(h)?"vianoce":"")}
   window.addEventListener("hashchange",show);
 
   /* ---- Vianoce 2026 ---- */
   var tab=ssGet("mt_vtab")||"boxes",editId=null,kGroup=null,kCake=null,kEd=false,S={cakes:[],boxes:[],orders:[],pair:105,rez:0,dph:0,plan:{},done:false};
-  var gotCfg=false,gotOrders=false,lastCfg="",lastOrders={},seeding=false,started=false,unsubs=[],pending=false;
+  var gotCfg=false,gotOrders=false,lastCfg="",lastOrders={},seeding=false,started=false,pending=false;
   var cfgOk=!!(firebaseConfig&&firebaseConfig.apiKey&&String(firebaseConfig.apiKey).indexOf("VLOZ")!==0);
   var app,auth,db,cfgRef,ordersCol;
   if(cfgOk){
     app=initializeApp(firebaseConfig);
     auth=getAuth(app);
     db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-    cfgRef=doc(db,"apps","vianoce2026");
-    ordersCol=collection(db,"apps","vianoce2026","orders");
   }
   function seed(){
     var dry=["vanilkový rožtek","medovník s lekvárom a orechom","extra čokoládový keks","kokosovo-medovinové crinkles","linecké","pistáciovo-malinové „krovky“"];
@@ -543,7 +544,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     }catch(e){fail(e)}
   }
   function firstRun(){
-    if(seeding)return;seeding=true;
+    if(seeding||!cur||cur.id!==VIAN.id)return;seeding=true;
     var cakes=seed(),boxes=DEFAULT_BOXES.map(function(b){var comp=[];for(var i=0;i<6;i++)comp.push({cakeId:b.pre+i,qty:b.per});return {id:b.id,name:b.name,desc:b.desc,price:b.price,comp:comp}});
     var wb=writeBatch(db);
     wb.set(cfgRef,JSON.parse(ser({cakes:cakes,boxes:boxes,pair:105})));
@@ -562,8 +563,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var el=document.getElementById("hSum");if(!el)return;
     var dt=document.getElementById("hDate");if(dt){var ds=new Date().toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"long"});dt.textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
     var h="";
-    if(ready()&&S.orders.length&&!S.done){var sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length;
-      h+='<a class="v-st" href="#akcie/vianoce-2026"><b>'+S.orders.length+'</b><span>objednávok Vianoce</span></a><a class="v-st" href="#akcie/vianoce-2026"><b>'+ss+' / '+sw.length+'</b><span>SMS odoslané</span></a>'}
+    if(cur&&ready()&&S.orders.length&&!S.done){var sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length,hl='#akcie/'+esc(cur.id);
+      h+='<a class="v-st" href="'+hl+'"><b>'+S.orders.length+'</b><span>objednávok '+esc(akShort())+'</span></a><a class="v-st" href="'+hl+'"><b>'+ss+' / '+sw.length+'</b><span>SMS odoslané</span></a>'}
     el.innerHTML=h;
   }
   function refresh(){
@@ -574,23 +575,11 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function start(){
     if(started)return;started=true;
-    unsubs.push(onSnapshot(cfgRef,function(snap){
-      if(!snap.exists()){if(!snap.metadata.fromCache)firstRun();return}
-      var d=snap.data();
-      S.cakes=d.cakes||[];S.boxes=d.boxes||[];S.pair=d.pair||105;S.rez=d.rez||0;S.dph=d.dph||0;S.plan=d.plan&&typeof d.plan==="object"?d.plan:{};S.done=!!d.done;S.odbMig=d.odbMig||0;
-      lastCfg=ser({cakes:S.cakes,boxes:S.boxes,pair:S.pair,rez:S.rez,dph:S.dph,plan:planOut(),done:S.done||undefined,odbMig:S.odbMig||undefined});
-      gotCfg=true;refresh();if(!document.getElementById("akcie").hidden)renderA();
-    },fail));
-    unsubs.push(onSnapshot(ordersCol,function(snap){
-      var arr=[];lastOrders={};
-      snap.forEach(function(d){var o=d.data();o.id=d.id;arr.push(o);lastOrders[d.id]=ser(o)});
-      arr.sort(function(a,b){return (a.no||0)-(b.no||0)});
-      S.orders=arr;gotOrders=true;refresh();
-    },fail));
+    akStart();
     startV();startC();startZ();startSR();startR();startM();
   }
   function stop(){
-    unsubs.forEach(function(u){u()});unsubs=[];started=false;gotCfg=false;gotOrders=false;
+    started=false;akStop();gotCfg=false;gotOrders=false;
     S={cakes:[],boxes:[],orders:[],pair:105,rez:0,dph:0,plan:{},done:false};lastCfg="";lastOrders={};editId=null;
     stopV();stopC();stopZ();stopSR();stopR();stopM();
   }
@@ -649,25 +638,53 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function swHtml(act,mode){return '<div class="rc-sw" role="group" aria-label="Zobrazenie"><button data-act="'+act+'" data-m="list" aria-pressed="'+(mode!=="tiles")+'">☰ Zoznam</button><button data-act="'+act+'" data-m="tiles" aria-pressed="'+(mode==="tiles")+'">▦ Dlaždice</button></div>'}
   document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.keep)OPEN[d.dataset.keep]=d.open},true);
   function dOpen(k){return ' data-keep="'+k+'"'+(OPEN[k]?" open":"")}
-  function odbTxt(o){return o.odb?"Odber "+String(o.odb).trim().replace(/[.!\s]+$/,"")+" na adrese "+ADR+". Poprosíme o potvrdenie objednávky.":"Odber 22. 12. od 16:00 do 19:00 alebo 23. 12. od 9:00 do 15:00 na adrese "+ADR+". Poprosíme o potvrdenie objednávky a ktorý deň odberu Vám vyhovuje."}
+  // bežný odber je pri akcii (cur.odb); viac dní („alebo“) = SMS sa opýta, ktorý deň vyhovuje
+  function odbTxt(o){if(o.odb)return "Odber "+String(o.odb).trim().replace(/[.!\s]+$/,"")+" na adrese "+ADR+". Poprosíme o potvrdenie objednávky.";
+    var d=String(cur&&cur.odb||"").trim().replace(/[.!\s]+$/,"");
+    return "Odber "+(d?d+" ":"")+"na adrese "+ADR+". Poprosíme o potvrdenie objednávky"+(/\salebo\s/.test(d)?" a ktorý deň odberu Vám vyhovuje.":".")}
   function smsText(o){
     var bp=oPrice(o);
-    return "Dobrý deň, potvrdzujeme Vašu vianočnú objednávku z cukrárne Macka."+(bp?" Cena spolu: "+eur(bp)+" s DPH.":"")+" "+odbTxt(o)+" Ďakujeme!";
+    return "Dobrý deň, potvrdzujeme Vašu "+(cur?akAdj(cur.name)+" ":"").replace(/^ /,"")+"objednávku z cukrárne Macka."+(bp?" Cena spolu: "+eur(bp)+" s DPH.":"")+" "+odbTxt(o)+" Ďakujeme!";
   }
 
   function viewBoxes(){
     var h='';
+    if(bxEd&&bxEd!=="new"&&!box(bxEd))bxEd=null;
+    if(!S.boxes.length&&bxEd!=="new")h+='<div class="empty"><strong>Zatiaľ žiadne krabičky.</strong>Najprv pridaj koláče z receptov v záložke Koláče, potom tu vytvor krabičku.</div>';
     S.boxes.forEach(function(b){
-      h+='<div class="card"><div class="line" style="border:0"><h3>'+esc(b.name)+'</h3><strong>'+eur(b.price)+' s DPH</strong></div><div class="small">'+esc(b.desc)+'</div>';
+      if(bxEd===b.id){h+=bxForm(b);return}
+      h+='<div class="card" data-id="'+esc(b.id)+'"><div class="line" style="border:0"><h3>'+esc(b.name)+'</h3><strong>'+eur(b.price)+' s DPH</strong></div><div class="small">'+esc(b.desc||"")+'</div>';
       b.comp.forEach(function(c){var k=cake(c.cakeId);h+='<div class="line"><span>'+esc(k?k.name:"?")+'</span><span>'+c.qty+' ks</span></div>'});
       var oq=boxQty(allLines())[b.id]||0,pq=Math.round(num((S.plan||{})[b.id]))||0;
       h+='<div class="form" style="align-items:center;margin-top:8px"><span class="small">Piecť spolu (aj do zásoby)</span><input class="v-plan" data-id="'+b.id+'" type="number" min="0" inputmode="numeric" style="width:90px" value="'+(pq||"")+'" placeholder="'+oq+'"><span class="small">objednané '+oq+(pq>oq?' · do zásoby '+(pq-oq):'')+'</span></div>';
-      h+='</div>';
+      h+='<div class="form"><button class="x" data-act="bxEdit">Upraviť krabičku</button></div></div>';
     });
-    h+='<div class="card"><strong>Obe krabičky spolu: '+eur(S.pair)+' s DPH</strong><div class="small">Piecť spolu = koľko pripraviť aj so zásobou.</div></div>';
+    if(bxEd==="new")h+=bxForm(null);else h+='<div class="form"><button class="btn ghost" data-act="bxNew">+ Pridať krabičku</button></div>';
+    if(box("b-dry")&&box("b-cream"))h+='<div class="card"><strong>Obe krabičky spolu: '+eur(S.pair)+' s DPH</strong><div class="small">Piecť spolu = koľko pripraviť aj so zásobou.</div></div>';
+    if(cur&&cur.id!==VIAN.id){
+      h+='<details class="card o-form"'+dOpen("akset")+'><summary>Nastavenie akcie</summary><label class="o-lb" for="akNm">Názov</label><input id="akNm" value="'+esc(cur.name)+'"><label class="o-lb" for="akOdb">Bežný odber (ide do SMS)</label><input id="akOdb" placeholder="napr. 3. 4. od 9:00 do 15:00" value="'+esc(cur.odb||"")+'"><div class="small">Viac dní oddeľ slovom „alebo“ – SMS sa potom zákazníka opýta, ktorý deň mu vyhovuje.</div>';
+      h+='<div class="o-btns"><button class="btn" data-act="akSet">Uložiť nastavenie</button>'+(S.orders.length?'':'<button class="x" data-act="akDel">Zmazať akciu</button>')+'</div></details>';
+    }
     h+='<div class="form" style="margin-top:28px"><button class="btn ghost" data-act="vDone">'+(S.done?'Znova otvoriť akciu':'Ukončiť akciu')+'</button></div>';
     return h;
   }
+  // úprava krabičky: názov, popis, cena, koláče a ks
+  function bxForm(b){
+    var cs=S.cakes.slice().sort(function(x,y){return x.name.localeCompare(y.name,"sk")});
+    var h='<div class="card o-form bx-form" data-id="'+(b?esc(b.id):'')+'"><h3>'+(b?'Upraviť krabičku':'Nová krabička')+'</h3>';
+    h+='<label class="o-lb" for="bxName">Názov</label><input id="bxName" value="'+esc(b?b.name:"")+'" placeholder="napr. Veľkonočná krabička">';
+    h+='<label class="o-lb" for="bxDesc">Popis</label><input id="bxDesc" value="'+esc(b&&b.desc||"")+'" placeholder="napr. 12 ks, 4 druhy">';
+    h+='<label class="o-lb" for="bxPrice">Cena s DPH €</label><input class="num" id="bxPrice" inputmode="decimal" style="width:140px" value="'+(b&&b.price?String(b.price).replace(".",","):"")+'">';
+    h+='<div class="o-sec"><h4>🍪 Koláče v krabičke (ks)</h4><div class="bx-cs">';
+    (b?b.comp:[]).forEach(function(c){var k=cake(c.cakeId);h+=bxRow(c.cakeId,k?k.name:"?",c.qty)});
+    h+='</div>';
+    if(cs.length)h+='<label class="o-lb" for="bxCk">Pridať koláč</label><select id="bxCk"><option value="">Vyber koláč…</option>'+cs.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</select><div class="o-add"><input class="num" id="bxQ" inputmode="numeric" placeholder="ks"><button class="btn ghost" data-act="bxCkAdd">+ Pridať</button></div>';
+    else h+='<div class="small warn">V akcii zatiaľ nie sú koláče. Pridaj ich v záložke Koláče (z receptov).</div>';
+    h+='</div><div class="o-btns"><button class="btn" data-act="bxSave">Uložiť krabičku</button><button class="btn ghost" data-act="bxCancel">Zrušiť</button></div>';
+    if(b)h+='<div class="form"><button class="x" data-act="bxDel">Zmazať krabičku</button></div>';
+    return h+'</div>';
+  }
+  function bxRow(id,name,qty){return '<div class="line o-ckr bx-r"><span>'+esc(name)+'</span><input class="num bx-q" data-id="'+esc(id)+'" inputmode="numeric" placeholder="ks" value="'+qty+'"><button class="x" data-act="bxCkDel" aria-label="Odobrať koláč">×</button></div>'}
   function viewCakes(){
     linkAll();
     if(kCake&&!cake(kCake))kCake=null;
@@ -680,6 +697,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='<button class="row kb" data-act="kOpen" data-g="'+b.id+'"><span><span class="kt">'+esc(b.name)+'</span><span class="small">'+n+' koláčov · suroviny '+e2(t)+' · predaj '+e2(b.price)+' s DPH'+(miss?' · <span class="warn">'+miss+' bez úplnej ceny</span>':'')+'</span></span><span aria-hidden="true">›</span></button>';
     });
     if(others.length)h+='<button class="row kb" data-act="kOpen" data-g="other"><span><span class="kt">Ostatné koláče</span><span class="small">'+others.length+' koláčov mimo krabičiek</span></span><span aria-hidden="true">›</span></button>';
+    if(!S.cakes.length)h+='<div class="empty"><strong>Zatiaľ žiadne koláče.</strong>Pridaj ich z receptov nižšie.</div>';
+    if(rcGot){
+      var used={};S.cakes.forEach(function(c){if(c.recId)used[c.recId]=1});
+      var av=RC.items.filter(function(r){return !used[r.id]&&!cakeByName(r.name)}).sort(function(a,b){return a.name.localeCompare(b.name,"sk")});
+      h+='<details class="card"'+dOpen("kadd")+(S.cakes.length?'':' open')+'><summary>Pridať koláč z receptu</summary>'+(av.length?'<div class="form"><select class="grow" id="kAddRec"><option value="">Vyber recept…</option>'+av.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>'}).join("")+'</select><button class="btn" data-act="kAdd">Pridať</button></div><div class="small">Norma sa berie z receptu. Do krabičky ho potom pridáš v záložke Krabičky.</div>':'<div class="small">Všetky recepty už v tejto akcii sú. Nový recept pridáš v <a href="#recepty">Recepty a normy</a>.</div>')+'</details>';
+    }
     return h;
   }
   function viewOrders(){
@@ -706,7 +729,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(legacy.length)h+='<div class="small warn">Starý zápis mixu (len text): '+legacy.map(function(l){return esc(l.note||"")+' – '+l.qty+' ks'}).join("; ")+'. Ostane uložený, kým ho neprevedieš na koláče.</div>';
       h+='<label class="o-lb" for="oCkSel">Pridať koláč</label><select id="oCkSel"><option value="">Vyber koláč…</option>'+S.cakes.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'<option value="+">+ nový koláč…</option></select><div class="o-add"><input class="num" id="oCkQ" inputmode="numeric" placeholder="ks"><button class="btn ghost" data-act="oCkAdd">+ Pridať</button></div></div>';
       h+='<div class="o-sec"><h4>💶 Cena a odber</h4><label class="o-lb" for="oPrice">Cena spolu €</label><input class="num" id="oPrice" inputmode="decimal" value="'+(e&&e.p0?"0":e&&e.price?e.price:"")+'"><div class="small" id="oPrHint"></div>';
-      h+='<label class="o-lb" for="oOdb">Iný odber</label><input id="oOdb" placeholder="napr. 21. 12. o 15:30" value="'+esc(e&&e.odb||"")+'"><div class="small">Prázdne = bežný odber 22. 12. 16–19 alebo 23. 12. 9–15.</div>';
+      h+='<label class="o-lb" for="oOdb">Iný odber</label><input id="oOdb" placeholder="'+(cur&&cur.id===VIAN.id?'napr. 21. 12. o 15:30':'napr. dátum o 15:30')+'" value="'+esc(e&&e.odb||"")+'"><div class="small">'+(cur&&cur.odb?'Prázdne = bežný odber '+esc(cur.odb)+'.':'Prázdne = bežný odber (v SMS bez dátumu, nastav ho v Krabičky → Nastavenie akcie).')+'</div>';
       h+='<label class="o-lb" for="oNote">Poznámka (do SMS nejde)</label><input id="oNote" value="'+esc(e&&e.note||"")+'"></div>';
       h+='<div class="o-summ" id="oSumm"></div><div class="o-btns"><button class="btn" data-act="addOrder">'+(e?'Uložiť zmeny':'Uložiť objednávku')+'</button><button class="btn ghost" data-act="cancelEdit">Zrušiť</button></div></div>';
     }
@@ -867,7 +890,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     S.orders.forEach(function(o){sum+=oPrice(o)});
     function tr(a,b){return '<tr><td>'+a+'</td><td class="r">'+b+'</td></tr>'}
     var h='<div class="form noprint"><button class="btn" data-act="print">Tlačiť / uložiť ako PDF</button></div><div id="vOut" class="vout">';
-    h+='<h3>Vianoce 2026 – kompletný výstup</h3><div class="small">Stav k '+esc(new Date().toLocaleString("sk-SK"))+'</div>';
+    h+='<h3>'+esc(cur.name)+' – kompletný výstup</h3><div class="small">Stav k '+esc(new Date().toLocaleString("sk-SK"))+'</div>';
     h+='<div class="card'+(td.length?' chk':'')+'"><h3>Treba doplniť / overiť ('+td.length+')</h3>'+(td.length?'<table>'+td.map(function(x){return '<tr><td><strong>'+esc(x[0])+'</strong><div class="small warn">'+esc(x[1])+'</div></td></tr>'}).join("")+'</table>':'<div class="small">Všetko je doplnené.</div>')+'</div>';
     h+='<div class="card"><h3>Prehľad</h3><table>'+tr('Objednávky',S.orders.length);
     S.boxes.forEach(function(b){h+=tr(esc(b.name)+(st[b.id]?'<div class="small">piecť <strong>'+((bq[b.id]||0)+st[b.id])+'</strong> · do zásoby '+st[b.id]+'</div>':''),(bq[b.id]||0)+' ks')});
@@ -905,28 +928,127 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     return h;
   }
   /* ---- Akcie ---- */
-  var AKCIE=[{id:"vianoce-2026",name:"Vianoce 2026",done:function(){return S.done}}];
+  // Vianoce 2026 sú v kóde (údaje v apps/vianoce2026, bez presunu); ďalšie akcie sú v apps/akcie {items:[{id,name,doc,odb}]},
+  // ich údaje v apps/<doc> (rovnaká štruktúra ako Vianoce) a objednávky v apps/<doc>/orders. Načítaná je vždy jedna akcia (cur).
+  var VIAN={id:"vianoce-2026",name:"Vianoce 2026",doc:"vianoce2026",odb:"22. 12. od 16:00 do 19:00 alebo 23. 12. od 9:00 do 15:00"};
+  var AK={items:[]},akGot=false,akRef=null,akUn=null,acUn=[],AKD={},akDUn={},cur=null,akWant=null,akNew=false,bxEd=null;
+  function akList(){return [VIAN].concat(AK.items||[])}
+  function akById(id){return akList().filter(function(a){return a.id===id})[0]}
+  function akShort(){return cur?cur.name.replace(/\s*\d{4}\s*$/,""):""}
+  function akAdj(n){var k=cnPlain(n);return /vianoc/.test(k)?"vianočnú":/velk\S*\s*noc/.test(k)?"veľkonočnú":""}
+  function akIsDone(a){return cur&&cur.id===a.id&&gotCfg?!!S.done:!!AKD[a.id]}
+  function akSave(){if(!akGot)return;setDoc(akRef,JSON.parse(ser({items:AK.items}))).catch(fail)}
+  function akStart(){
+    akRef=doc(db,"apps","akcie");
+    akUn=onSnapshot(akRef,function(snap){
+      var d=snap.exists()?snap.data():{};AK={items:Array.isArray(d.items)?d.items:[]};akGot=true;akDone();
+      if(cur&&cur.id!==VIAN.id){var nc=akById(cur.id);if(nc)cur=nc;else akUse(VIAN)}
+      if(!cur){var la="";try{la=localStorage.getItem("mt_akcia")||""}catch(e){}akUse(akById(la)||VIAN)}
+      if(akWant)akGo(akWant);else if(!document.getElementById("vianoce").hidden)render();
+      if(!document.getElementById("akcie").hidden)renderA();homeSum();
+    },fail);
+    if(cur)akUse(cur,true);
+    else{var la="";try{la=localStorage.getItem("mt_akcia")||""}catch(e){}if(!la||la===VIAN.id)akUse(VIAN)}
+  }
+  function akStop(){if(akUn)akUn();akUn=null;acUn.forEach(function(u){u()});acUn=[];Object.keys(akDUn).forEach(function(k){akDUn[k]()});akDUn={};AKD={};AK={items:[]};akGot=false;cur=null;akWant=null;akNew=false;bxEd=null}
+  // stav „ukončená“ všetkých akcií (pre zoznam Akcie)
+  function akDone(){
+    var ids={};
+    akList().forEach(function(a){ids[a.id]=1;if(akDUn[a.id])return;
+      akDUn[a.id]=onSnapshot(doc(db,"apps",a.doc),function(s){var v=!!(s.exists()&&s.data().done);if(AKD[a.id]!==v){AKD[a.id]=v;if(!document.getElementById("akcie").hidden)renderA()}},function(){});
+    });
+    Object.keys(akDUn).forEach(function(k){if(!ids[k]){akDUn[k]();delete akDUn[k];delete AKD[k]}});
+  }
+  // načíta akciu a (ak je prihlásený) začne sledovať jej údaje a objednávky
+  function akUse(a,force){
+    if(!a)return;
+    if(cur&&cur.id===a.id&&!force){cur=a;return}
+    acUn.forEach(function(u){u()});acUn=[];
+    cur=a;try{localStorage.setItem("mt_akcia",a.id)}catch(e){}
+    gotCfg=false;gotOrders=false;lastCfg="";lastOrders={};seeding=false;S={cakes:[],boxes:[],orders:[],pair:105,rez:0,dph:0,plan:{},done:false};
+    editId=null;oOpen=false;oSel=null;oQ="";kGroup=null;kCake=null;bxEd=null;
+    if(!started||!db)return;
+    var my=a.id;cfgRef=doc(db,"apps",a.doc);ordersCol=collection(db,"apps",a.doc,"orders");
+    acUn.push(onSnapshot(cfgRef,function(snap){
+      if(!cur||cur.id!==my)return;
+      if(!snap.exists()&&(snap.metadata.fromCache||my===VIAN.id)){if(!snap.metadata.fromCache)firstRun();return}
+      var d=snap.exists()?snap.data():{};
+      S.cakes=d.cakes||[];S.boxes=d.boxes||[];S.pair=d.pair||105;S.rez=d.rez||0;S.dph=d.dph||0;S.plan=d.plan&&typeof d.plan==="object"?d.plan:{};S.done=!!d.done;S.odbMig=d.odbMig||0;
+      lastCfg=snap.exists()?ser({cakes:S.cakes,boxes:S.boxes,pair:S.pair,rez:S.rez,dph:S.dph,plan:planOut(),done:S.done||undefined,odbMig:S.odbMig||undefined}):"";
+      AKD[my]=S.done;gotCfg=true;refresh();if(!document.getElementById("akcie").hidden)renderA();
+    },fail));
+    acUn.push(onSnapshot(ordersCol,function(snap){
+      if(!cur||cur.id!==my)return;
+      var arr=[];lastOrders={};
+      snap.forEach(function(d){var o=d.data();o.id=d.id;arr.push(o);lastOrders[d.id]=ser(o)});
+      arr.sort(function(a,b){return (a.no||0)-(b.no||0)});
+      S.orders=arr;gotOrders=true;refresh();
+    },fail));
+  }
+  // otvorenie akcie z adresy #akcie/<id>
+  function akGo(id){
+    var a=akById(id);
+    if(!a){if(!akGot){akWant=id;document.getElementById("akTitle").textContent="Akcia";document.getElementById("vSum").innerHTML="";document.getElementById("v-body").innerHTML='<div class="empty">Načítavam údaje…</div>';return}
+      akWant=null;location.hash="#akcie";return}
+    akWant=null;akUse(a);render();
+  }
   function renderA(){
     var el=document.getElementById("a-body");
-    if(!gotCfg){el.innerHTML='<div class="empty">Načítavam údaje…</div>';return}
-    function row(a,d){return '<a class="row r-akcie'+(d?' r-done':'')+'" href="#akcie/'+a.id+'"><span>'+a.name+'</span><span aria-hidden="true">›</span></a>'}
-    var on=AKCIE.filter(function(a){return !a.done()}),off=AKCIE.filter(function(a){return a.done()});
-    el.innerHTML=(on.length?on.map(function(a){return row(a,false)}).join(""):'<div class="empty">Žiadna prebiehajúca akcia.</div>')+
-      (off.length?'<h3 class="a-h">Ukončené</h3>'+off.map(function(a){return row(a,true)}).join(""):'');
+    if(!akGot){el.innerHTML='<div class="empty">Načítavam údaje…</div>';return}
+    function row(a,d){return '<a class="row r-akcie'+(d?' r-done':'')+'" href="#akcie/'+esc(a.id)+'"><span>'+esc(a.name)+'</span><span aria-hidden="true">›</span></a>'}
+    var L=akList(),on=L.filter(function(a){return !akIsDone(a)}),off=L.filter(akIsDone);
+    var h=on.length?on.map(function(a){return row(a,false)}).join(""):'<div class="empty">Žiadna prebiehajúca akcia.</div>';
+    if(akNew){
+      h+='<div class="card o-form" style="margin-top:22px"><h3>Nová akcia</h3>';
+      h+='<label class="o-lb" for="aName">Názov</label><input id="aName" placeholder="napr. Veľká noc 2027">';
+      h+='<label class="o-lb" for="aOdb">Bežný odber (ide do SMS)</label><input id="aOdb" placeholder="napr. 3. 4. od 9:00 do 15:00"><div class="small">Viac dní oddeľ slovom „alebo“ – SMS sa potom zákazníka opýta, ktorý deň mu vyhovuje.</div>';
+      h+='<label class="o-lb" for="aSrc">Krabičky a koláče</label><select id="aSrc"><option value="">Začať prázdnu akciu</option>'+L.map(function(a){return '<option value="'+esc(a.id)+'">Skopírovať z: '+esc(a.name)+'</option>'}).join("")+'</select><div class="small">Objednávky sa nekopírujú. Krabičky, ceny a koláče potom upravíš v akcii.</div>';
+      h+='<div class="o-btns"><button class="btn" data-act="aCreate">Vytvoriť akciu</button><button class="btn ghost" data-act="aCancel">Zrušiť</button></div></div>';
+    }else h+='<div class="form" style="margin-top:22px"><button class="btn" data-act="aNew">+ Nová akcia</button></div>';
+    if(off.length)h+='<h3 class="a-h">Ukončené</h3>'+off.map(function(a){return row(a,true)}).join("");
+    el.innerHTML=h;
   }
+  function akCfgOf(a){
+    if(cur&&cur.id===a.id&&gotCfg)return Promise.resolve({cakes:S.cakes,boxes:S.boxes,pair:S.pair,dph:S.dph,rez:S.rez});
+    return getDoc(doc(db,"apps",a.doc)).then(function(s){return s.exists()?s.data():{}});
+  }
+  document.getElementById("akcie").addEventListener("click",function(e){
+    var t=e.target.closest("button");if(!t||!t.dataset.act)return;var a=t.dataset.act;
+    if(a==="aNew"){akNew=true;renderA();var n=document.getElementById("aName");if(n)n.focus();return}
+    if(a==="aCancel"){akNew=false;renderA();return}
+    if(a==="aCreate"){
+      if(!akGot||!started)return;
+      var nm=document.getElementById("aName").value.trim().replace(/\s+/g," "),od=document.getElementById("aOdb").value.trim().replace(/^odber\s+/i,"").replace(/[.!\s]+$/,""),src=akById(document.getElementById("aSrc").value);
+      if(!nm){alert("Zadaj názov akcie.");return}
+      if(akList().some(function(x){return cnPlain(x.name)===cnPlain(nm)})){alert("Akcia s takým názvom už existuje.");return}
+      var base=cnPlain(nm).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"akcia",id=base,i=2;
+      while(akById(id)||akList().some(function(x){return x.doc==="akcia-"+id}))id=base+"-"+(i++);
+      var na={id:id,name:nm,doc:"akcia-"+id,odb:od};
+      t.disabled=true;
+      (src?akCfgOf(src):Promise.resolve(null)).then(function(d){
+        var c={cakes:[],boxes:[],dph:23};
+        if(d){c.cakes=(d.cakes||[]).map(function(k){var x=JSON.parse(JSON.stringify(k));delete x.chk;return x});c.boxes=JSON.parse(JSON.stringify(d.boxes||[]));if(d.pair)c.pair=d.pair;if(d.dph)c.dph=d.dph;if(d.rez)c.rez=d.rez}
+        setDoc(doc(db,"apps",na.doc),JSON.parse(ser(c))).catch(fail);
+        AK.items=(AK.items||[]).concat([na]);akSave();
+        akNew=false;tab="boxes";ssSet("mt_vtab",tab);location.hash="#akcie/"+id;okToast("Akcia "+nm+" je vytvorená");
+      }).catch(function(err){t.disabled=false;fail(err)});
+      return;
+    }
+  });
   function render(){
+    document.getElementById("akTitle").textContent=cur?cur.name:"";
     document.getElementById("vDoneTop").hidden=!S.done;
     document.querySelectorAll("#vianoce .tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===tab)});
     var vs=document.getElementById("vSum");
     if(vs){if(!ready()||!S.orders.length)vs.innerHTML="";else{var sa=allLines(),sq=boxQty(sa),sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length,stt=S.orders.reduce(function(a,o){return a+oPrice(o)},0);
       function sc(n,l){return '<div class="v-st"><b>'+n+'</b><span>'+l+'</span></div>'}
-      vs.innerHTML=sc(S.orders.length,'objednávok')+sc((sq["b-dry"]||0)+' / '+(sq["b-cream"]||0),'suché / krémové')+sc(Math.round(stt).toLocaleString("sk-SK")+' €','tržby s DPH')+sc(ss+' / '+sw.length,'SMS odoslané')}}
+      vs.innerHTML=sc(S.orders.length,'objednávok')+(box("b-dry")&&box("b-cream")?sc((sq["b-dry"]||0)+' / '+(sq["b-cream"]||0),'suché / krémové'):sc(Object.keys(sq).reduce(function(a,k){return a+(box(k)?sq[k]:0)},0),'krabičiek'))+sc(Math.round(stt).toLocaleString("sk-SK")+' €','tržby s DPH')+sc(ss+' / '+sw.length,'SMS odoslané')}}
     document.getElementById("v-body").innerHTML=!ready()?'<div class="empty">Načítavam údaje…</div>':tab==="boxes"?viewBoxes():tab==="cakes"?viewCakes():tab==="orders"?viewOrders():tab==="out"?viewOut():viewTotals();
     if(tab==="orders")oSumUpd();
   }
   document.getElementById("vianoce").addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t)return;
-    if(t.dataset.tab){oSel=null;tab=t.dataset.tab;ssSet("mt_vtab",tab);editId=null;kGroup=null;kCake=null;render();return}
+    if(t.dataset.tab){oSel=null;tab=t.dataset.tab;ssSet("mt_vtab",tab);editId=null;kGroup=null;kCake=null;bxEd=null;render();return}
     var a=t.dataset.act;if(!a)return;
     var card=t.closest(".card"),id=card&&card.dataset.id;
     if(a==="oMode"){oMode=t.dataset.m;oSel=null;vwSet("mt_oview",oMode);render();return}
@@ -935,7 +1057,18 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(a==="kOpen"){kGroup=t.dataset.g;kCake=null;render();window.scrollTo(0,0);return}
     if(a==="kCake"){kCake=t.dataset.c;kEd=false;render();window.scrollTo(0,0);return}
     if(a==="kBack"){kEd=false;if(kCake)kCake=null;else kGroup=null;render();window.scrollTo(0,0);return}
-    if(a==="vDone"){if(!ready())return;if(!S.done&&!confirm("Ukončiť akciu Vianoce 2026? Presunie sa medzi ukončené, údaje ostanú."))return;S.done=!S.done;save();render();toast(S.done?"Akcia ukončená":"Akcia znova otvorená");return}
+    if(a==="bxNew"){bxEd="new";render();var bn=document.getElementById("bxName");if(bn){bn.closest(".card").scrollIntoView({block:"start"});bn.focus()}return}
+    if(a==="bxEdit"){bxEd=id;render();var be=document.querySelector("#v-body .bx-form");if(be)be.scrollIntoView({block:"start"});return}
+    if(a==="bxCancel"){bxEd=null;render();return}
+    if(a==="bxCkDel"){var br=t.closest(".line");if(br)br.remove();return}
+    if(a==="bxCkAdd"){
+      var bs=document.getElementById("bxCk"),bq=Math.round(num(document.getElementById("bxQ").value)),bc=cake(bs.value);
+      if(!bc){alert("Vyber koláč.");return}
+      var bi=document.querySelector('#v-body .bx-q[data-id="'+CSS.escape(bc.id)+'"]');
+      if(bi)bi.value=Math.round(num(bi.value))+(bq||0);else document.querySelector("#v-body .bx-cs").insertAdjacentHTML("beforeend",bxRow(bc.id,bc.name,bq||""));
+      bs.value="";document.getElementById("bxQ").value="";return;
+    }
+    if(a==="vDone"){if(!ready())return;if(!S.done&&!confirm("Ukončiť akciu "+cur.name+"? Presunie sa medzi ukončené, údaje ostanú."))return;S.done=!S.done;save();render();toast(S.done?"Akcia ukončená":"Akcia znova otvorená");return}
     else if(a==="delCake"){
       if(inBox(id)){alert("Tento koláč je súčasťou krabičky, nedá sa zmazať.");return}
       var used=S.orders.filter(function(o){return o.lines.some(function(l){return l.kind==="cake"&&l.id===id})});
@@ -943,6 +1076,46 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(!confirm("Zmazať koláč aj jeho normu?"))return;
       S.cakes=S.cakes.filter(function(x){return x.id!==id});kCake=null;
       S.orders.forEach(function(o){o.lines=o.lines.filter(function(l){return !(l.kind==="cake"&&l.id===id)})});
+    }
+    else if(a==="bxSave"){
+      if(!ready())return;
+      var bnm=document.getElementById("bxName").value.trim(),bpr=num(document.getElementById("bxPrice").value),bcomp=[];
+      document.querySelectorAll("#v-body .bx-q").forEach(function(i){var q=Math.round(num(i.value));if(q<=0||!cake(i.dataset.id))return;var ex=bcomp.filter(function(c){return c.cakeId===i.dataset.id})[0];if(ex)ex.qty+=q;else bcomp.push({cakeId:i.dataset.id,qty:q})});
+      if(!bnm){alert("Zadaj názov krabičky.");return}
+      if(!(bpr>0)){alert("Zadaj cenu krabičky.");return}
+      if(!bcomp.length){alert("Pridaj do krabičky aspoň jeden koláč s počtom kusov.");return}
+      if(S.boxes.some(function(x){return x.id!==id&&cnPlain(x.name)===cnPlain(bnm)})){alert("Krabička s takým názvom už existuje.");return}
+      var bo=id&&box(id),bd=document.getElementById("bxDesc").value.trim();
+      if(bo){bo.name=bnm;bo.desc=bd;bo.price=bpr;bo.comp=bcomp}
+      else S.boxes.push({id:"b-"+uid(),name:bnm,desc:bd,price:bpr,comp:bcomp});
+      bxEd=null;toast("Krabička uložená");
+    }
+    else if(a==="bxDel"){
+      var bu=S.orders.filter(function(o){return o.lines.some(function(l){return l.kind==="box"&&l.id===id})});
+      if(bu.length){alert("Krabička je v objednávkach ("+bu.map(function(o){return "#"+o.no}).join(", ")+"). Najprv ju z nich odstráň.");return}
+      if(!confirm("Zmazať krabičku?"))return;
+      S.boxes=S.boxes.filter(function(x){return x.id!==id});if(S.plan)delete S.plan[id];bxEd=null;
+    }
+    else if(a==="kAdd"){
+      var kr0=rcItem(document.getElementById("kAddRec").value);if(!kr0){alert("Vyber recept.");return}
+      if(cakeByName(kr0.name)){alert("Koláč s takým názvom už v akcii je.");return}
+      S.cakes.push({id:uid(),name:kr0.name,recId:kr0.id,items:[]});toast("Koláč pridaný: "+kr0.name);
+    }
+    else if(a==="akSet"){
+      if(!cur||cur.id===VIAN.id||!akGot)return;
+      var an=document.getElementById("akNm").value.trim().replace(/\s+/g," "),ao=document.getElementById("akOdb").value.trim().replace(/^odber\s+/i,"").replace(/[.!\s]+$/,"");
+      if(!an){alert("Zadaj názov akcie.");return}
+      if(akList().some(function(x){return x.id!==cur.id&&cnPlain(x.name)===cnPlain(an)})){alert("Akcia s takým názvom už existuje.");return}
+      AK.items=AK.items.map(function(x){return x.id===cur.id?{id:x.id,name:an,doc:x.doc,odb:ao}:x});akSave();
+      cur=akById(cur.id)||cur;render();toast("Nastavenie akcie uložené");return;
+    }
+    else if(a==="akDel"){
+      if(!cur||cur.id===VIAN.id||!akGot||!ready())return;
+      if(S.orders.length){alert("Akcia má objednávky, nedá sa zmazať.");return}
+      if(!confirm("Zmazať akciu "+cur.name+" aj s krabičkami a koláčmi? Recepty ostanú."))return;
+      var dx=cur,dref=cfgRef;akUse(VIAN);
+      AK.items=AK.items.filter(function(x){return x.id!==dx.id});akSave();deleteDoc(dref).catch(fail);
+      location.hash="#akcie";toast("Akcia zmazaná");return;
     }
     else if(a==="kRec"){var kr=recOf(cake(id));if(!kr)return;rcNext=kr.id;location.hash="#recepty";return}
     else if(a==="kNewRec"){if(!rcGot)return;var kc=cake(id),nr0={id:uid(),name:kc.name,cat:"",yield:"",alg:[],note:"",parts:[],items:JSON.parse(JSON.stringify(kc.items||[]))};if(kc.batch>1)nr0.batch=kc.batch;RC.items.push(nr0);kc.recId=nr0.id;rcSave();toast("Recept vytvorený")}
@@ -1170,7 +1343,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     }
     if(a==="rDel"){
       var uc=S.cakes.filter(function(c){return c.recId===rcDraft.id});
-      if(!confirm("Zmazať recept „"+rcDraft.name+"“?"+(uc.length?"\nPoužíva ho vo Vianociach: "+uc.map(function(c){return c.name}).join(", ")+" (ostane mu stará norma).":"")))return;
+      if(!confirm("Zmazať recept „"+rcDraft.name+"“?"+(uc.length?"\nPoužíva ho v akcii "+(cur?cur.name:"")+": "+uc.map(function(c){return c.name}).join(", ")+" (ostane mu stará norma).":"")))return;
       var id=rcDraft.id;RC.items=RC.items.filter(function(x){return x.id!==id});rcSave();rcDraft=null;rcView=null;renderR();window.scrollTo(0,0);
     }
   });
@@ -2263,7 +2436,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(k==="apps/vyplaty")data.gs=VS.gs&&VS.gs.url?{url:VS.gs.url,token:VS.gs.token}:(data.gs&&data.gs.url?{url:data.gs.url,token:""}:{url:"",token:""});
       ops.push(["set",k,data]);
     });
-    S.orders.forEach(function(o){var k="apps/vianoce2026/orders/"+o.id;if(paths.indexOf(k)<0)ops.push(["del",k])});
+    S.orders.forEach(function(o){var k="apps/"+(cur?cur.doc:VIAN.doc)+"/orders/"+o.id;if(paths.indexOf(k)<0)ops.push(["del",k])});
     Object.keys(VS.months).forEach(function(m){var k="apps/vyplaty/months/"+m;if(paths.indexOf(k)<0)ops.push(["del",k])});
     var chunks=[];for(var i=0;i<ops.length;i+=400)chunks.push(ops.slice(i,i+400));
     return chunks.reduce(function(pr,ch){return pr.then(function(){
