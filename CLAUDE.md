@@ -16,7 +16,7 @@
 - Beží na GitHub Pages: https://pipopd.github.io/macka/ (vetva `main`, koreň). Po pushi do `main` sa sama aktualizuje do 1–2 minút.
 - Statická PWA bez build kroku: `index.html` (HTML + CSS + JS v jednom), `cennik-web.js`, `firebase-config.js`, `sw.js`, `manifest.webmanifest`, ikony.
 - **Pri každej zmene kódu zvýš verziu cache v `sw.js`** (`mt-cache-vN`).
-- Vzhľad: krémové pozadie, farebné zaoblené dlaždice, písma Fraunces (nadpisy) a Nunito (text), tmavý režim. Jednotný štýl podľa Vianoc: karty s bordovým pruhom vľavo a bordovým nadpisom, tučné čísla, záložky v mriežke s ikonami, súhrnné dlaždice `.v-sum`/`.v-st` (farba podľa sekcie cez `--sec`); hlavné menu má dátum a rýchly prehľad (objednávky a SMS Vianoc – `homeSum`).
+- Vzhľad: krémové pozadie, farebné zaoblené dlaždice, písma Fraunces (nadpisy) a Nunito (text), tmavý režim. Jednotný štýl podľa Vianoc: karty s bordovým pruhom vľavo a bordovým nadpisom, tučné čísla, záložky v mriežke s ikonami, súhrnné dlaždice `.v-sum`/`.v-st` (farba podľa sekcie cez `--sec`); hlavné menu má logo firmy (`logo.png`, priehľadné, v tmavom režime invertované), dátum a rýchly prehľad (objednávky a SMS Vianoc – `homeSum`); logo je aj na prihlásení. Ikony appky (`icon-192/512.png`, `apple-touch-icon.png`) sú z loga (kresba + „MACKA.“ na krémovom štvorci).
 
 ## Firebase
 - Projekt `mackine-torty` (plán Spark, bez automatických záloh), SDK 10.14.1 z gstatic, offline cache zapnutá.

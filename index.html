@@ -281,37 +281,18 @@ a.v-st:active{transform:scale(.98)}
 @media (min-width:560px){.rc-tiles{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-color-scheme: dark){.rc-tile{border-color:rgba(255,255,255,.06);border-bottom-color:rgba(0,0,0,.45)}}
 .sub-grid{margin-top:16px}
+.hero-logo{flex-direction:column;align-items:center;gap:6px;text-align:center}
+.brand{display:block;width:min(80%,300px);height:auto;margin:0 auto}
+.loginbox .brand{width:min(85%,280px);margin-bottom:8px}
+@media (prefers-color-scheme: dark){.brand{filter:invert(1) hue-rotate(180deg)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
 @media (min-width:560px){.tile{min-height:190px}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="logo" viewBox="0 0 64 64">
-<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D63A78"/><stop offset="1" stop-color="#7A1F4B"/></linearGradient></defs>
-<rect width="64" height="64" fill="url(#lg)"/>
-<rect x="9" y="48.5" width="46" height="4" rx="2" fill="#FFD9E6"/>
-<rect x="14" y="33" width="36" height="16" rx="3" fill="#FFF3EA"/>
-<rect x="14" y="33" width="36" height="3.6" rx="1.8" fill="#F4A6C0"/>
-<circle cx="18" cy="36.6" r="2.0" fill="#F4A6C0"/>
-<circle cx="24" cy="37.8" r="2.2" fill="#F4A6C0"/>
-<circle cx="31" cy="36.6" r="1.8" fill="#F4A6C0"/>
-<circle cx="37" cy="38.2" r="2.2" fill="#F4A6C0"/>
-<circle cx="43.5" cy="36.8" r="2.0" fill="#F4A6C0"/>
-<circle cx="47.6" cy="36.2" r="1.4" fill="#F4A6C0"/>
-<rect x="20" y="21" width="24" height="12.5" rx="3" fill="#FFF3EA"/>
-<rect x="20" y="21" width="24" height="3.4" rx="1.7" fill="#F4A6C0"/>
-<circle cx="24" cy="24" r="1.8" fill="#F4A6C0"/>
-<circle cx="29" cy="25.2" r="2.0" fill="#F4A6C0"/>
-<circle cx="35" cy="24.6" r="1.6" fill="#F4A6C0"/>
-<circle cx="40" cy="25.2" r="1.8" fill="#F4A6C0"/>
-<path d="M32 13.5C32 10.5 33.5 8.5 36.5 7.5" stroke="#3A1630" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-<circle cx="32" cy="16.5" r="4" fill="#E8395F"/>
-<circle cx="30.7" cy="15.2" r="1.1" fill="#FFFFFF" opacity=".6"/>
-</symbol></svg>
 <div id="login"><div class="loginbox">
-  <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-  <h1>Macka.</h1>
+  <img class="brand" src="logo.png" alt="Macka. Cukráreň – Patisserie">
   <p class="sub" id="loginMsg">Načítavam…</p>
   <form id="loginForm" hidden>
     <input type="email" id="lEmail" placeholder="E-mail" autocomplete="username" required>
@@ -323,7 +304,7 @@ a.v-st:active{transform:scale(.98)}
 <div class="wrap">
 
   <main id="home">
-    <header class="hero"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><div><h1>Macka.</h1><p class="h-date" id="hDate"></p></div></header>
+    <header class="hero hero-logo"><img class="brand" src="logo.png" alt="Macka. Cukráreň – Patisserie"><p class="h-date" id="hDate"></p></header>
     <a class="zban" id="zBanner" href="#zaloha" hidden></a>
     <div id="hSum" class="v-sum h-sum"></div>
     <nav class="grid" aria-label="Hlavné menu">
