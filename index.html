@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FCF7F4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1B1117" media="(prefers-color-scheme: dark)">
+<script>
+// vzhľad: "s" = Srdiečko (predvolený), "p" = pôvodný; nastaví sa pred vykreslením, aby neblikal
+(function(){var t="s";try{t=localStorage.getItem("mt_theme")||"s"}catch(e){}
+  if(t==="s")document.documentElement.classList.add("th-s");
+  else document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content="#B3245F"})})();
+</script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -289,29 +295,33 @@ a.v-st:active{transform:scale(.98)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
 @media (min-width:560px){.tile{min-height:190px}}
-/* Vzhľad „Srdiečko“ podľa loga: tmavá linka, jedna tlmená ružová (srdiečko), biele dlaždice a karty */
-:root{--bg:#FCF7F4;--line:#F0E4E8;--berry:#9A4F63;--rose:#F6E6EA;--apri:#F6E6EA;--tile-ink:#2B1B24;--shadow:0 4px 16px rgba(43,27,36,.07);
+/* Vzhľad „Srdiečko“ podľa loga (trieda th-s na <html>, prepínač v menu, localStorage mt_theme; bez triedy = pôvodný bordový vzhľad):
+   tmavá linka, jedna tlmená ružová (srdiečko), biele dlaždice a karty */
+:root.th-s{--bg:#FCF7F4;--line:#F0E4E8;--berry:#9A4F63;--rose:#F6E6EA;--apri:#F6E6EA;--tile-ink:#2B1B24;--shadow:0 4px 16px rgba(43,27,36,.07);
   --pist:var(--surface);--blue:var(--surface);--lav:var(--surface);--mint:var(--surface);--sand:var(--surface);--xmas:var(--surface)}
-@media (prefers-color-scheme: dark){:root{--bg:#1B1117;--line:#3E2A35;--berry:#E7A3B6;--berry-ink:#2B0F1D;--rose:#3F2331;--apri:#3F2331;--tile-ink:#F8EAF0;--shadow:0 4px 16px rgba(0,0,0,.35)}}
-body,#login{background:radial-gradient(900px 300px at 50% -140px,var(--rose),transparent) no-repeat,var(--bg)}
-.grid .tile,.rc-tile,.row,button.row.kb{border:1px solid var(--line);box-shadow:var(--shadow)}
-.rc-tile,.grid .tile,button.row.rc{background:var(--surface)}
-.tile svg{background:var(--rose);stroke:var(--berry);stroke-width:1.8;box-shadow:none}
-.tabs button[aria-selected="true"]{box-shadow:0 3px 10px rgba(154,79,99,.25)}
-.card{border:1px solid var(--line)}
-.zban{border:1px solid var(--line);background:var(--rose)}
-.v-st,.o-summ{background:var(--rose)}
-a.v-st{background:var(--rose);border:0;box-shadow:none}
-.tag,.tag.alg,.chip.odb{background:var(--rose);color:var(--tile-ink)}
-#v-body .v-plan{background:var(--rose);border:2px solid var(--berry)}
-.hero-logo{background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:22px 16px 16px;margin:4px 0 20px}
-.hero-logo .brand{width:min(92%,340px)}
-.h-line{display:block;width:min(80%,300px);height:auto;margin:6px auto 0;stroke:var(--berry)}
+@media (prefers-color-scheme: dark){:root.th-s{--bg:#1B1117;--line:#3E2A35;--berry:#E7A3B6;--berry-ink:#2B0F1D;--rose:#3F2331;--apri:#3F2331;--tile-ink:#F8EAF0;--shadow:0 4px 16px rgba(0,0,0,.35)}}
+:where(.th-s) body,:where(.th-s) #login{background:radial-gradient(900px 300px at 50% -140px,var(--rose),transparent) no-repeat,var(--bg)}
+:where(.th-s) :is(.grid .tile,.rc-tile,.row,button.row.kb){border:1px solid var(--line);box-shadow:var(--shadow)}
+:where(.th-s) :is(.rc-tile,.grid .tile,button.row.rc){background:var(--surface)}
+:where(.th-s) .tile svg{background:var(--rose);stroke:var(--berry);stroke-width:1.8;box-shadow:none}
+:where(.th-s) .tabs button[aria-selected="true"]{box-shadow:0 3px 10px rgba(154,79,99,.25)}
+:where(.th-s) .card{border:1px solid var(--line)}
+:where(.th-s) .zban{border:1px solid var(--line);background:var(--rose)}
+:where(.th-s) :is(.v-st,.o-summ){background:var(--rose)}
+:where(.th-s) a.v-st{background:var(--rose);border:0;box-shadow:none}
+:where(.th-s) :is(.tag,.tag.alg,.chip.odb){background:var(--rose);color:var(--tile-ink)}
+:where(.th-s) #v-body .v-plan{background:var(--rose);border:2px solid var(--berry)}
+:where(.th-s) .hero-logo{background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:22px 16px 16px;margin:4px 0 20px}
+:where(.th-s) .hero-logo .brand{width:min(92%,340px)}
+:where(.th-s) img.brand{content:url(logo-app.png)}
+.h-line{display:none;width:min(80%,300px);height:auto;margin:6px auto 0;stroke:var(--berry)}
+:where(.th-s) .h-line{display:block}
+.thsw{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div id="login"><div class="loginbox">
-  <img class="brand" src="logo-app.png" alt="Macka. Cukráreň – Patisserie">
+  <img class="brand" src="logo.png" alt="Macka. Cukráreň – Patisserie">
   <p class="sub" id="loginMsg">Načítavam…</p>
   <form id="loginForm" hidden>
     <input type="email" id="lEmail" placeholder="E-mail" autocomplete="username" required>
@@ -323,7 +333,7 @@ a.v-st{background:var(--rose);border:0;box-shadow:none}
 <div class="wrap">
 
   <main id="home">
-    <header class="hero hero-logo"><img class="brand" src="logo-app.png" alt="Macka. Cukráreň – Patisserie"><svg class="h-line" viewBox="0 0 342 24" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 16c40 0 60-4 90 0s60 4 70-2"/><path d="M171 20s-10-6-10-12a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 6-10 12-10 12z"/><path d="M182 14c10 6 40 4 70 0s50 2 90 2"/></svg><p class="h-date" id="hDate"></p></header>
+    <header class="hero hero-logo"><img class="brand" src="logo.png" alt="Macka. Cukráreň – Patisserie"><svg class="h-line" viewBox="0 0 342 24" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 16c40 0 60-4 90 0s60 4 70-2"/><path d="M171 20s-10-6-10-12a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 6-10 12-10 12z"/><path d="M182 14c10 6 40 4 70 0s50 2 90 2"/></svg><p class="h-date" id="hDate"></p></header>
     <a class="zban" id="zBanner" href="#zaloha" hidden></a>
     <div id="hSum" class="v-sum h-sum"></div>
     <nav class="grid" aria-label="Hlavné menu">
@@ -352,7 +362,7 @@ a.v-st{background:var(--rose);border:0;box-shadow:none}
         <div><span>Záloha</span><small id="zTileSub">Denná záloha na Google Drive</small></div>
       </a>
     </nav>
-    <p class="sub" style="margin-top:28px"><button class="x" id="logout">Odhlásiť sa</button></p>
+    <div class="sub" style="margin-top:28px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><button class="x" id="logout">Odhlásiť sa</button><span class="thsw"><span class="small">Vzhľad</span><span class="rc-sw" role="group" aria-label="Vzhľad appky" style="margin-top:0"><button type="button" data-th="s">Srdiečko</button><button type="button" data-th="p">Pôvodný</button></span></span></div>
   </main>
 
   <section id="recepty" hidden>
@@ -2489,6 +2499,15 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     }
   });
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("mt_cal")===0)localStorage.removeItem(k)})}catch(e){}
+  // prepínač vzhľadu (Srdiečko / Pôvodný), pamätá sa v tomto zariadení
+  function thApply(t){
+    var on=t!=="p";document.documentElement.classList.toggle("th-s",on);
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=!on?"#B3245F":/dark/.test(m.media)?"#1B1117":"#FCF7F4"});
+    document.querySelectorAll("img.brand").forEach(function(i){i.src=on?"logo-app.png":"logo.png"});
+    document.querySelectorAll("[data-th]").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.th==="p")===!on))});
+  }
+  document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-th]");if(!b)return;try{localStorage.setItem("mt_theme",b.dataset.th)}catch(err){}thApply(b.dataset.th)});
+  thApply(document.documentElement.classList.contains("th-s")?"s":"p");
   show();
   initAuth();
 })();
