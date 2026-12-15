@@ -8,8 +8,7 @@
 <script>
 // vzhľad: "s" = Srdiečko (predvolený), "p" = pôvodný; nastaví sa pred vykreslením, aby neblikal
 (function(){var t="s";try{t=localStorage.getItem("mt_theme")||"s"}catch(e){}
-  if(t==="s")document.documentElement.classList.add("th-s");
-  else document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content="#B3245F"})})();
+  if(t==="s")document.documentElement.classList.add("th-s")})();
 </script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2502,7 +2501,6 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   // prepínač vzhľadu (Srdiečko / Pôvodný), pamätá sa v tomto zariadení
   function thApply(t){
     var on=t!=="p";document.documentElement.classList.toggle("th-s",on);
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=!on?"#B3245F":/dark/.test(m.media)?"#1B1117":"#FCF7F4"});
     document.querySelectorAll("img.brand").forEach(function(i){i.src=on?"logo-app.png":"logo.png"});
     document.querySelectorAll("[data-th]").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.th==="p")===!on))});
   }
