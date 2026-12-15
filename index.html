@@ -581,9 +581,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var el=document.getElementById("hSum");if(!el)return;
     var dt=document.getElementById("hDate");if(dt){var ds=new Date().toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"long"});dt.textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
     var h="";
-    if(ready()&&S.orders.length&&!S.done){var sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length,stt=S.orders.reduce(function(a,o){return a+oPrice(o)},0);
-      h+='<a class="v-st" href="#akcie/vianoce-2026"><b>'+S.orders.length+'</b><span>objednávok Vianoce</span></a><a class="v-st" href="#akcie/vianoce-2026"><b>'+ss+' / '+sw.length+'</b><span>SMS odoslané</span></a><a class="v-st" href="#akcie/vianoce-2026"><b>'+Math.round(stt).toLocaleString("sk-SK")+' €</b><span>tržby Vianoce</span></a>'}
-    if(zGot&&ZS&&ZS.last){var d=new Date(ZS.last);h+='<a class="v-st" href="#zaloha"><b'+(zAge()>ZOLD?' class="warn"':'')+'>'+(isNaN(d)?"—":d.toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})+" "+d.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"}))+'</b><span>posledná záloha</span></a>'}
+    if(ready()&&S.orders.length&&!S.done){var sw=S.orders.filter(function(o){return phone(o.contact)&&o.sms!=="no"}),ss=sw.filter(function(o){return o.sms}).length;
+      h+='<a class="v-st" href="#akcie/vianoce-2026"><b>'+S.orders.length+'</b><span>objednávok Vianoce</span></a><a class="v-st" href="#akcie/vianoce-2026"><b>'+ss+' / '+sw.length+'</b><span>SMS odoslané</span></a>'}
     el.innerHTML=h;
   }
   function refresh(){
