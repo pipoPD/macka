@@ -867,13 +867,12 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function stockQty(bq){var r={};S.boxes.forEach(function(b){var p=Math.round(num((S.plan||{})[b.id]))||0,n=bq[b.id]||0;if(p>n)r[b.id]=p-n});return r}
   function prodLines(){var a=allLines(),st=stockQty(boxQty(a));Object.keys(st).forEach(function(k){a.push({kind:"box",id:k,qty:st[k]})});return a}
   var shMode=(function(){try{return localStorage.getItem("mt_shview")||"ing"}catch(e){return "ing"}})(),shQ="";
-  // filter nákupného zoznamu: zhoda v názve suroviny má prednosť; podľa surovín – ak žiadna surovina nesedí, hľadá sa v koláčoch (rozbalí sa zoznam koláčov); podľa koláčov – v karte sa ukážu len zodpovedajúce suroviny, inak celý koláč pri zhode názvu
+  // filter nákupného zoznamu: zhoda v názve suroviny má prednosť; podľa surovín – ak žiadna surovina nesedí, hľadá sa v koláčoch (karta suroviny sa rozbalí); podľa koláčov – v karte sa ukážu len zodpovedajúce suroviny, inak celý koláč pri zhode názvu
   function shFilter(){
-    var q=cnPlain(shQ.trim()),n=0,R=document.querySelectorAll("#v-body tr.sh-i");
+    var q=cnPlain(shQ.trim()),n=0,R=document.querySelectorAll("#v-body details.sh-i");
     var anyI=q&&[].some.call(R,function(r){return r.dataset.s.indexOf(q)>=0});
-    R.forEach(function(r){var bi=r.nextElementSibling,mi=!q||r.dataset.s.indexOf(q)>=0,mc=q&&!anyI&&r.dataset.c.indexOf(q)>=0,ok=mi||mc;r.hidden=!ok;
-      var t=r.querySelector(".ingt");if(bi&&bi.classList.contains("ingby")){if(!ok||(q&&!mc))bi.hidden=true;else if(mc)bi.hidden=false;t.classList.toggle("on",!bi.hidden)}if(ok)n++});
-    document.querySelectorAll("#v-body details.sh-c").forEach(function(d){var rr=d.querySelectorAll("tr[data-s]"),hit=q?[].filter.call(rr,function(r){return r.dataset.s.indexOf(q)>=0}).length:0,mn=!q||d.dataset.s.indexOf(q)>=0,ok=hit>0||mn;
+    R.forEach(function(d){var mi=!q||d.dataset.s.indexOf(q)>=0,mc=q&&!anyI&&d.dataset.c.indexOf(q)>=0,ok=mi||mc;d.hidden=!ok;if(mc)d.open=true;if(ok)n++});
+    document.querySelectorAll("#v-body details.sh-c:not(.sh-i)").forEach(function(d){var rr=d.querySelectorAll("tr[data-s]"),hit=q?[].filter.call(rr,function(r){return r.dataset.s.indexOf(q)>=0}).length:0,mn=!q||d.dataset.s.indexOf(q)>=0,ok=hit>0||mn;
       rr.forEach(function(r){r.hidden=hit>0&&r.dataset.s.indexOf(q)<0});d.hidden=!ok;if(q&&hit)d.open=true;if(ok)n++});
     var e=document.getElementById("shNone");if(e)e.hidden=n>0;
   }
@@ -896,9 +895,9 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       else noP++;
       var ids=Object.keys(r.by).sort(function(a,b){return r.by[b]-r.by[a]});
       ids.forEach(function(id){(byC[id]=byC[id]||[]).push({n:r.name,q:r.by[id]*rf,u:r.unit,c:uc===null?null:r.by[id]*rf*uc})});
-      var bys='<table class="ingc">'+ids.map(function(id){var kc=cake(id);return '<tr><td>'+esc(kc?kc.name:id)+'</td><td class="r">'+fmt(r.by[id]*rf,r.unit)+'</td></tr>'}).join("")+'</table>';
+      var bys='<table class="nw">'+ids.map(function(id){var kc=cake(id);return '<tr><td>'+esc(kc?kc.name:id)+'</td><td class="r">'+fmt(r.by[id]*rf,r.unit)+'</td></tr>'}).join("")+'</table>';
       var sk=cnPlain(r.name),sc=cnPlain(ids.map(function(id){var kc=cake(id);return kc?kc.name:id}).join(" | "));
-      rows+='<tr class="sh-i" data-s="'+esc(sk)+'" data-c="'+esc(sc)+'"><td><span class="ingt">'+esc(r.name)+'</span><div class="small">kúpiť '+buy+(g&&g.sup?' · '+esc(g.sup):'')+'</div></td><td class="r">'+fmt(q,r.unit)+'</td><td class="r">'+cost+'</td></tr><tr class="ingby" hidden><td colspan="3"><div class="small">V koláčoch ('+ids.length+'):</div>'+bys+'</td></tr>';
+      rows+='<details class="sh-c sh-i"'+dOpen("shi_"+esc(k))+' data-s="'+esc(sk)+'" data-c="'+esc(sc)+'"><summary><span class="kt">'+esc(r.name)+'</span><span class="small"><strong>'+fmt(q,r.unit)+'</strong> · kúpiť '+buy+(g&&g.sup?' · '+esc(g.sup):'')+' · <strong>'+cost+'</strong></span><span class="small">v '+ids.length+' '+(ids.length===1?'koláči':'koláčoch')+'</span></summary>'+bys+'</details>';
     });
     h+='<div class="rc-sw" role="group" aria-label="Zobrazenie"><button data-act="shMode" data-m="ing" aria-pressed="'+(shMode!=="cake")+'">Podľa surovín</button><button data-act="shMode" data-m="cake" aria-pressed="'+(shMode==="cake")+'">Podľa koláčov</button></div>';
     h+='<div class="form"><input class="grow" id="shQ" type="search" placeholder="'+(shMode==="cake"?'Hľadať koláč alebo surovinu':'Hľadať surovinu alebo koláč')+'" value="'+esc(shQ)+'"></div><div class="empty" id="shNone" hidden>Nič sa nenašlo.</div>';
@@ -909,8 +908,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
         h+='<details class="sh-c"'+dOpen("sh_"+c.id)+' data-s="'+esc(cnPlain(c.name))+'"><summary><span class="kt">'+esc(c.name)+'</span><span class="small">'+(pcs[c.id]||0)+' ks · suroviny '+e2(cc)+(ms?' <span class="warn">(bez ceny '+ms+')</span>':'')+'</span></summary><table class="nw">'+L.map(function(x){return '<tr data-s="'+esc(cnPlain(x.n))+'"><td>'+esc(x.n)+'</td><td class="r">'+fmt(x.q,x.u)+'</td><td class="r">'+(x.c===null?'—':e2(x.c))+'</td></tr>'}).join("")+'</table></details>';
       });
       h+='<table class="nw">';
-    }else h+='<table class="nw"><thead><tr><th>Surovina</th><th class="r">Treba</th><th class="r">Cena</th></tr></thead><tbody>'+rows;
-    h+=(shMode==="cake"?'':'</tbody>')+'<tfoot><tr><td colspan="2">Nákup spolu bez DPH</td><td class="r">'+e2(sum)+'</td></tr></tfoot></table>';
+    }else h+=rows;
+    h+='<table class="nw"><tfoot><tr><td colspan="2">Nákup spolu bez DPH</td><td class="r">'+e2(sum)+'</td></tr></tfoot></table>';
     h+='<div class="small">Spotreba surovín v cene: '+e2(exact)+' (bez zvyšku z balení).'+(S.rez?' Vrátane rezervy na straty '+S.rez+' %.':'')+'</div>';
     if(noP)h+='<div class="small warn">'+noP+' surovín nemá cenu alebo balenie. Doplň ich v <a href="#naklady/suroviny">katalógu surovín</a>.</div>';
     return h+nrw;
