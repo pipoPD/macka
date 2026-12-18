@@ -76,7 +76,14 @@ h2{font-size:1.7rem;margin-bottom:4px}
 .n-row input.n-q{width:70px;text-align:center}.n-row input.n-p{width:96px}
 .n-row .n-t{margin-left:auto;font-weight:800}
 .n-row .n-w:empty{display:none}
-#nVar{margin-top:8px}
+.n-row select.n-v{margin-top:6px;width:100%}
+.n-form #nMail{margin-top:8px}
+.n-new{margin-bottom:8px}
+.n-res{display:flex;flex-direction:column;gap:6px;margin-top:6px}.n-res:empty{display:none}
+.n-hit{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.n-hit small{color:var(--muted)}.n-hit b{white-space:nowrap}
+.n-ok{margin-top:8px;font-weight:700}
+.n-unk{margin-top:8px}.n-unk .line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .n-card a[href^="tel:"]{color:inherit}
 .n-form #nDisc{width:96px;flex:0 0 96px}.n-form #nDiscT{width:76px;flex:0 0 76px}
 .zban{display:block;margin:0 0 16px;padding:12px 16px;border-radius:16px;background:var(--apri);color:var(--tile-ink);font-weight:700;text-decoration:none;box-shadow:var(--shadow)}
@@ -545,6 +552,9 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   var routes={"":"home","recepty":"recepty","normy":"recepty","akcie":"akcie","vianoce-2026":"vianoce","akcie/vianoce-2026":"vianoce","normy/vianoce-2026":"vianoce","cennik":"cennik","cennik/torty":"cennik-torty","cennik/kolace":"cennik-kolace","cennik/napoje":"cennik-napoje","vyplaty":"vyplaty","naklady":"naklady","naklady/cukraren":"naklady-cukraren","naklady/firma":"naklady-firma","naklady/suroviny":"naklady-suroviny","naklady/marze":"naklady-marze","nacenenie":"nacenenie","zaloha":"zaloha"};
   var ids=["home","recepty","akcie","vianoce","cennik","cennik-torty","cennik-kolace","cennik-napoje","vyplaty","naklady","naklady-cukraren","naklady-firma","naklady-suroviny","naklady-marze","zaloha","nacenenie"];
   // obnovenie stránky (potiahnutie prstom) niekedy stratí #adresu – vráti sa na poslednú otvorenú sekciu
+  // text zdieľaný do appky (Android: Zdieľať → Macka.) príde ako ?st=…&sx=… – otvorí sa Nacenenie
+  var nqShare=null;
+  try{var shP=new URLSearchParams(location.search);if(shP.has("sx")||shP.has("st")){nqShare=[shP.get("st")||"",shP.get("sx")||""].join("\n").trim();history.replaceState(null,"",location.pathname+"#nacenenie")}}catch(e){}
   function ssGet(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}}
   function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
   function show(){
@@ -1701,7 +1711,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       }
       var d=snap.data();
       CN={src:d.src||"",torty:d.torty||[],kolace:d.kolace||[],napoje:d.napoje||[],napSeed:d.napSeed||0,kolDel:d.kolDel||0};
-      cnGot=true;cnRefresh();mkRefresh();cnMenu();
+      cnGot=true;cnRefresh();mkRefresh();cnMenu();nqRefresh();
     },fail);
   }
   function stopC(){if(cnUn)cnUn();cnUn=null;cnGot=false;cnEdit=null;cnDraft=null;CN={src:"",torty:[],kolace:[],napoje:[]}}
@@ -2565,8 +2575,9 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   });
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("mt_cal")===0)localStorage.removeItem(k)})}catch(e){}
   /* ---- Nacenenie: rýchle cenové ponuky z cenníka ---- */
-  // Údaje: apps/nacenenia/items/{id}: {no, at, up, name, contact, lines:[{n, d, q, p, u, od, min, src, item}], disc, discT: e|p, note, sms}
-  var NQ=[],nqGot=false,nqUn=null,nqEdit=null,nqDraft=null,nqPend=false,nqQ="",nqSel=null,nqMode=vwGet("mt_nview");
+  // Údaje: apps/nacenenia/items/{id}: {no, at, up, name, contact, mail, msg, lines:[{n, d, q, p, u, od, min, src, item}], disc, discT: e|p, note, sms}
+  // msg = text e-mailu od zákazníka (z neho appka rozpozná položky, počty a kontakt; všetko len v zariadení)
+  var NQ=[],nqGot=false,nqUn=null,nqEdit=null,nqDraft=null,nqPend=false,nqQ="",nqSel=null,nqMode=vwGet("mt_nview"),nqAuto=false;
   var NQCAT=[["torty","Torty"],["kolace","Koláče"],["napoje","Nápoje"]];
   function startN(){
     nqUn=onSnapshot(collection(db,"apps","nacenenia","items"),function(snap){
@@ -2577,6 +2588,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   function stopN(){if(nqUn)nqUn();nqUn=null;nqGot=false;NQ=[];nqEdit=null;nqDraft=null;nqSel=null}
   function nqRefresh(){if(document.getElementById("nacenenie").hidden)return;if(nqEdit){nqPend=true;return}renderN()}
   function nqFind(id){return NQ.filter(function(x){return x.id===id})[0]}
+  function nqIt(src,id){return (CN[src]||[]).filter(function(x){return x.id===id})[0]}
   function nqPlainPrice(v){return typeof v.p==="number"?(v.u==="+"?"+ ":"")+(v.od?"od ":"")+cnEur(v.p)+(v.u==="ks"?"/ks":""):(v.p?String(v.p):"bez ceny")}
   function nqSub(q){return (q.lines||[]).reduce(function(a,l){return a+num(l.q)*num(l.p)},0)}
   function nqDisc(q,sub){var d=num(q.disc);if(!(d>0))return 0;return Math.min(sub,q.discT==="p"?sub*d/100:d)}
@@ -2589,27 +2601,42 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(dc)t+="\nZľava"+(q.discT==="p"?" "+fmtN(num(q.disc))+" %":"")+": −"+cnEur(Math.round(dc*100)/100);
     return t+"\nSpolu: "+cnEur(nqTotal(q))+" s DPH.\nĎakujeme!";
   }
-  // riadok formulára (údaje riadku v data-*; názov sa pri vlastnej položke dá prepísať)
+  // názov riadku; pri položke s jedinou variantou bez názvu varianty („Laskonky“, nie „Laskonky – Jedna príchuť“)
+  function nqVName(it,v){var one=(it.vars||[]).filter(function(x){return x.u!=="+"}).length<2&&v.u!=="+";return it.name+(v.n&&v.n!==it.name&&!one?" – "+v.n:"")}
+  function nqLine(src,it,v,q){
+    var l={n:nqVName(it,v),d:v.d||"",q:q,p:typeof v.p==="number"?v.p:"",u:v.u||"",src:src,item:it.id};
+    if(typeof v.p!=="number"&&v.p)l.d=(l.d?l.d+", ":"")+v.p;if(v.od)l.od=true;if(v.min)l.min=v.min;
+    return l;
+  }
+  function nqDefQ(v){return v.u==="ks"&&v.min?v.min:1}
+  // riadok formulára (údaje riadku v data-*; názov sa pri vlastnej položke dá prepísať; pri položke s viac variantami výber varianty)
   function nqRow(l){
-    var own=!l.src,warn=[];
+    var own=!l.src,warn=[],it=!own&&nqIt(l.src,l.item),vars=it&&it.vars||[],sel="";
+    if(l.w)warn.push(l.w);
     if(l.od)warn.push("cena „od“ – skontroluj");
     if(l.min&&num(l.q)<l.min)warn.push("min. "+l.min+" ks");
-    var da=' data-n="'+esc(l.n||"")+'" data-d="'+esc(l.d||"")+'" data-u="'+esc(l.u||"")+'" data-src="'+esc(l.src||"")+'" data-item="'+esc(l.item||"")+'"'+(l.od?' data-od="1"':'')+(l.min?' data-min="'+l.min+'"':'');
-    return '<div class="n-row"'+da+'><div class="n-top">'+(own?'<input class="grow n-nm" placeholder="Názov položky" value="'+esc(l.n||"")+'">':'<span>'+esc(l.n||"")+(l.d?' <span class="small">'+esc(l.d)+'</span>':'')+'</span>')+'<button type="button" class="x" data-act="nDelRow" aria-label="Odobrať položku">×</button></div>'+
+    if(vars.length>1){
+      var cur=-1;vars.forEach(function(v,i){if(cur<0&&nqVName(it,v)===l.n)cur=i});
+      sel='<select class="n-v" aria-label="Varianta">'+(cur<0?'<option value="">'+esc(nqLineTxt(l))+'</option>':'')+vars.map(function(v,i){return '<option value="'+i+'"'+(i===cur?' selected':'')+'>'+esc((v.n||it.name)+(v.d?" ("+v.d+")":"")+" · "+nqPlainPrice(v))+'</option>'}).join("")+'</select>';
+    }
+    var da=' data-n="'+esc(l.n||"")+'" data-d="'+esc(l.d||"")+'" data-u="'+esc(l.u||"")+'" data-src="'+esc(l.src||"")+'" data-item="'+esc(l.item||"")+'"'+(l.od?' data-od="1"':'')+(l.min?' data-min="'+l.min+'"':'')+(l.w?' data-w="'+esc(l.w)+'"':'')+(l.imp?' data-imp="1"':'');
+    var name=own?'<input class="grow n-nm" placeholder="Názov položky" value="'+esc(l.n||"")+'">':sel?'<span>'+esc(it.name)+'</span>':'<span>'+esc(l.n||"")+(l.d?' <span class="small">'+esc(l.d)+'</span>':'')+'</span>';
+    return '<div class="n-row"'+da+'><div class="n-top">'+name+'<button type="button" class="x" data-act="nDelRow" aria-label="Odobrať položku">×</button></div>'+sel+
       '<div class="n-calc"><input class="num n-q" inputmode="decimal" aria-label="Počet" value="'+(l.q!==undefined&&l.q!==""?String(l.q).replace(".",","):1)+'"><span class="small">'+(l.u==="ks"?"ks ×":"×")+'</span><input class="num n-p" inputmode="decimal" aria-label="Cena za kus" placeholder="cena" value="'+(l.p!==undefined&&l.p!==""&&l.p!==null?String(l.p).replace(".",","):"")+'"><span class="small">€</span><b class="n-t"></b></div>'+
       '<div class="small warn n-w">'+warn.join(" · ")+'</div></div>';
   }
   function nqForm(q,isNew){
     var h='<div class="card fc o-form n-form"><h3 class="fh">'+(isNew?'Nové nacenenie':'Upraviť nacenenie č. '+q.no)+'</h3>';
-    h+='<div class="o-sec"><h4>👤 Zákazník</h4><label class="o-lb" for="nName">Meno</label><input id="nName" value="'+esc(q.name||"")+'"><label class="o-lb" for="nTel">Telefón</label><input id="nTel" type="tel" inputmode="tel" value="'+esc(q.contact||"")+'"></div>';
+    h+='<div class="o-sec"><h4>📧 E-mail od zákazníka</h4><p class="small">V Gmaile označ a skopíruj text e-mailu (Ctrl+C) a ťukni Prilepiť – položky, počty a kontakt sa doplnia samy, potom ich len skontroluj.</p>'+
+      '<div class="form"><button type="button" class="btn" data-act="nPaste">📋 Prilepiť e-mail</button><button type="button" class="btn ghost" data-act="nImpRun">Rozpoznať znova</button></div>'+
+      '<textarea id="nMail" aria-label="Text e-mailu" placeholder="…alebo sem text e-mailu vlož ručne">'+esc(q.msg||"")+'</textarea><div class="n-imp" id="nImp"></div></div>';
+    h+='<div class="o-sec"><h4>👤 Zákazník</h4><label class="o-lb" for="nName">Meno</label><input id="nName" value="'+esc(q.name||"")+'"><label class="o-lb" for="nTel">Telefón</label><input id="nTel" type="tel" inputmode="tel" value="'+esc(q.contact||"")+'"><label class="o-lb" for="nEm">E-mail</label><input id="nEm" type="email" inputmode="email" value="'+esc(q.mail||"")+'"></div>';
     h+='<div class="o-sec"><h4>🎂 Položky</h4><div class="n-rows">'+(q.lines||[]).map(nqRow).join("")+'</div><div class="empty n-none"'+((q.lines||[]).length?' hidden':'')+'>Zatiaľ žiadne položky.</div>';
-    var opt='';NQCAT.forEach(function(c){var it=(CN[c[0]]||[]).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),"sk")});if(!it.length)return;
-      opt+='<optgroup label="'+c[1]+'">'+it.map(function(x){return '<option value="'+c[0]+'|'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join("")+'</optgroup>'});
-    h+='<label class="o-lb" for="nItem">Pridať z cenníka</label><select id="nItem"><option value="">Vyber položku…</option>'+opt+'</select><select id="nVar" hidden></select><div class="o-add"><input class="num" id="nAddQ" inputmode="decimal" placeholder="ks"><button type="button" class="btn ghost" data-act="nAdd">+ Pridať</button></div>';
+    h+='<label class="o-lb" for="nFind">Pridať z cenníka</label><input id="nFind" type="search" autocomplete="off" placeholder="Hľadaj, napr. lask alebo torta 21"><div class="n-res" id="nRes"></div>';
     h+='<div class="form"><button type="button" class="x" data-act="nOwn">+ Vlastná položka (napr. nápis, doprava)</button></div></div>';
     h+='<div class="o-sec"><h4>💶 Zľava a poznámka</h4><div class="form" style="align-items:center"><input class="num" id="nDisc" inputmode="decimal" placeholder="0" value="'+(num(q.disc)>0?String(q.disc).replace(".",","):"")+'"><select id="nDiscT"><option value="e"'+(q.discT!=="p"?' selected':'')+'>€</option><option value="p"'+(q.discT==="p"?' selected':'')+'>%</option></select><span class="small">zľava</span></div>';
     h+='<label class="o-lb" for="nNote">Poznámka (do textu pre zákazníka nejde)</label><input id="nNote" value="'+esc(q.note||"")+'"></div>';
-    h+='<div class="o-summ" id="nSumm"></div><div class="o-btns"><button type="button" class="btn" data-act="nSave">'+(isNew?'Uložiť nacenenie':'Uložiť zmeny')+'</button><button type="button" class="btn ghost" data-act="nCancel">Zrušiť</button></div></div>';
+    h+='<div class="o-summ" id="nSumm"></div><div class="o-btns"><button type="button" class="btn" data-act="nSave" data-copy="1">Uložiť a kopírovať text</button><button type="button" class="btn ghost" data-act="nSave">'+(isNew?'Len uložiť':'Uložiť zmeny')+'</button><button type="button" class="btn ghost" data-act="nCancel">Zrušiť</button></div></div>';
     return h;
   }
   // načíta formulár do objektu
@@ -2620,60 +2647,198 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       if(ds.d)l.d=ds.d;if(ds.u)l.u=ds.u;if(ds.od)l.od=true;if(ds.min)l.min=+ds.min;if(ds.src){l.src=ds.src;l.item=ds.item}
       lines.push(l);
     });
-    return {name:document.getElementById("nName").value.trim(),contact:document.getElementById("nTel").value.trim(),lines:lines,disc:num(document.getElementById("nDisc").value),discT:document.getElementById("nDiscT").value,note:document.getElementById("nNote").value.trim()};
+    return {name:document.getElementById("nName").value.trim(),contact:document.getElementById("nTel").value.trim(),mail:document.getElementById("nEm").value.trim(),msg:document.getElementById("nMail").value.trim(),lines:lines,disc:num(document.getElementById("nDisc").value),discT:document.getElementById("nDiscT").value,note:document.getElementById("nNote").value.trim()};
   }
   function nqSumUpd(){
     var el=document.getElementById("nSumm");if(!el)return;
     document.querySelectorAll("#n-body .n-row").forEach(function(r){
       var q=num(r.querySelector(".n-q").value),pv=r.querySelector(".n-p").value.trim(),w=[];
       r.querySelector(".n-t").textContent=pv===""?"—":"= "+cnEur(Math.round(q*num(pv)*100)/100);
-      if(r.dataset.od)w.push("cena „od“ – skontroluj");if(r.dataset.min&&q<+r.dataset.min)w.push("min. "+r.dataset.min+" ks");if(pv==="")w.push("zadaj cenu");
+      if(r.dataset.w)w.push(r.dataset.w);if(r.dataset.od)w.push("cena „od“ – skontroluj");if(r.dataset.min&&q<+r.dataset.min)w.push("min. "+r.dataset.min+" ks");if(pv==="")w.push("zadaj cenu");
       r.querySelector(".n-w").textContent=w.join(" · ");
     });
     var q=nqRead(),sub=nqSub(q),dc=nqDisc(q,sub),n=document.querySelector("#n-body .n-none");if(n)n.hidden=q.lines.length>0;
     el.innerHTML=(dc?'<div>Spolu bez zľavy: '+cnEur(Math.round(sub*100)/100)+' · zľava −'+cnEur(Math.round(dc*100)/100)+'</div>':'')+'<b>Cena spolu s DPH</b><div class="o-sp">'+cnEur(nqTotal(q))+'</div>';
   }
-  function nqMatch(q,s){s=cnPlain(String(s||"").trim());if(!s)return true;var hs=cnPlain((q.name||"")+" "+(q.lines||[]).map(function(l){return l.n}).join(" "))+" "+String(q.contact||"").replace(/\D/g,"")+" #"+q.no;return s.split(/\s+/).every(function(w){return hs.indexOf(w.replace(/^#?(\d)/,"$1"))>=0||hs.indexOf(w)>=0})}
+  function nqAddRow(l){document.querySelector("#n-body .n-rows").insertAdjacentHTML("beforeend",nqRow(l));var rs=document.querySelectorAll("#n-body .n-row");return rs[rs.length-1]}
+
+  // --- hľadanie v cenníku a rozpoznanie objednávky z textu e-mailu ---
+  var NQSTOP=["a","s","so","z","zo","na","do","pre","po","alebo","aj","cm","ks","verzia","jedna","jeden"];
+  function nqToks(s){return cnPlain(s).replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean)}
+  // zhoda slov s ohľadom na slovenské koncovky (laskonky ~ laskoniek, torta ~ tortu)
+  var NQEND=["ami","ach","iek","eho","emu","ych","ymi","ym","ok","ek","ov","om","ou","ej","ie","y","a","e","i","o","u"];
+  function nqStem(w){for(var k=0;k<2;k++){for(var i=0;i<NQEND.length;i++){var e=NQEND[i];if(w.length-e.length>=3&&w.slice(-e.length)===e){w=w.slice(0,-e.length);break}}}return w}
+  function nqWm(a,b){
+    if(a===b)return true;if(Math.min(a.length,b.length)<3)return false;
+    var x=nqStem(a),y=nqStem(b);if(x===y)return true;
+    if(Math.abs(x.length-y.length)>1)return false;
+    return x.length<y.length?y.indexOf(x)===0:x.indexOf(y)===0;
+  }
+  function nqFindHtml(s){
+    var qt=nqToks(s);if(!qt.length)return "";var out=[];
+    NQCAT.forEach(function(c){(CN[c[0]]||[]).forEach(function(it){(it.vars||[]).forEach(function(v,i){
+      var ws=nqToks(it.name+" "+(v.n||"")+" "+(v.d||"")+" "+c[1]);
+      if(qt.every(function(t){return ws.some(function(w){return w.indexOf(t)===0||(t.length>3&&nqWm(t,w))})}))out.push([c[0],it,v,i]);
+    })})});
+    if(!out.length)return '<div class="small n-nf">Nič sa nenašlo – pridaj vlastnú položku.</div>';
+    return out.slice(0,20).map(function(r){return '<button type="button" class="n-hit" data-act="nPick" data-k="'+r[0]+'|'+esc(r[1].id)+'|'+r[3]+'"><span>'+esc(nqVName(r[1],r[2]))+(r[2].d?' <small>'+esc(r[2].d)+'</small>':'')+'</span><b>'+esc(nqPlainPrice(r[2]))+'</b></button>'}).join("")+(out.length>20?'<div class="small n-nf">…a ďalšie, spresni hľadanie</div>':'');
+  }
+  // slová názvov položiek (torty a koláče) s váhou: zriedkavé slovo váži viac, prídavné meno menej
+  function nqIdx(){
+    var its=[];
+    ["torty","kolace"].forEach(function(src){(CN[src]||[]).forEach(function(it){
+      var ws=[];nqToks(it.name).forEach(function(w){if(!/^\d/.test(w)&&NQSTOP.indexOf(w)<0&&ws.indexOf(w)<0)ws.push(w)});
+      if(ws.length&&(it.vars||[]).length)its.push({src:src,it:it,ws:ws,adj:ws.map(function(w){return /(ov[yaeo]|sk[yaeo]|n[yae]|dk[yae])$/.test(w)})});
+    })});
+    its.forEach(function(x){x.wt=x.ws.map(function(w,i){var df=its.filter(function(y){return y.ws.some(function(u){return nqWm(w,u)})}).length;return (x.adj[i]?0.4:1)/Math.max(1,df)})});
+    return its;
+  }
+  function nqBest(idx,tw){
+    var c=[];
+    idx.forEach(function(x){
+      var mw=0,tot=0,noun=false,hasNoun=x.adj.indexOf(false)>=0;
+      x.ws.forEach(function(w,i){tot+=x.wt[i];if(tw.some(function(t){return nqWm(t,w)})){mw+=x.wt[i];if(!x.adj[i])noun=true}});
+      var fr=tot?mw/tot:0;
+      if(mw&&(noun||!hasNoun)&&((mw>=0.5&&fr>=0.5)||mw>=1))c.push({x:x,mw:mw,fr:fr});
+    });
+    c.sort(function(a,b){return Math.abs(b.fr-a.fr)>1e-9?b.fr-a.fr:b.mw-a.mw});
+    if(c.length)return c[0].x;
+    if(tw.some(function(t){return nqWm(t,"torta")}))return idx.filter(function(x){return x.src==="torty"&&x.ws.some(function(w){return nqWm(w,"torta")})})[0]||null;
+    return null;
+  }
+  // úseky textu: riadky a časti oddelené čiarkou / „a“; citovaný starší e-mail sa preskočí
+  function nqSegs(txt){
+    var ls=String(txt||"").split(/\r?\n/),out=[];
+    for(var i=0;i<ls.length;i++){
+      var l=ls[i],p=cnPlain(l).trim();
+      if(/^>/.test(p))continue;
+      if(/^(dna|on)\b.*(napisal|wrote)/.test(p)||/^-{2,}.*(original|povodn|forwarded|preposlan)/.test(p))break;
+      l.split(/[,;+]|\.\s+(?=\p{Lu})|\s(?:a|aj|plus|a tiež|a ešte|a este)\s/iu).forEach(function(s){s=s.trim();if(s)out.push(s)});
+    }
+    return out;
+  }
+  // čísla v úseku: počet, priemer v cm, počet porcií / osôb (dátum, čas, telefón a rok sa ignorujú)
+  function nqNums(s){
+    var p=cnPlain(s).replace(/[\w.+-]+@[\w.-]+/g," ")
+      .replace(/(\+|00)?421[\s\/]?\d{3}[\s\/]?\d{3}[\s\/]?\d{3}|\b0\d{3}[\s\/]?\d{3}[\s\/]?\d{3}\b/g," ")
+      .replace(/\b\d{1,2}\.\s?\d{1,2}\.(\s?20\d\d)?/g," ").replace(/\b\d{1,2}[:.]\d{2}\b/g," ");
+    var r={},m;
+    if((m=/(\d+)\s*cm\b/.exec(p))){r.cm=+m[1];p=p.replace(m[0]," ")}
+    if((m=/(\d+)\s*(?:(?:-|–|az)\s*(\d+)\s*)?(porci|osob|ludi|hosti|hosta|host)/.exec(p))){r.por=+(m[2]||m[1]);p=p.replace(m[0]," ")}
+    if((m=/(\d+)\s*(?:x\b|×|ks\b|kus)/.exec(p)||/(?:\bx|×)\s*(\d+)\b/.exec(p))){r.q=+m[1];r.qs=1}
+    else if((m=/\b(\d{1,4})\b/.exec(p))){var n=+m[1];if(n>0&&(n<1900||n>2100))r.q=n}
+    return r;
+  }
+  function nqPickV(it,seg,nm){
+    var iw=nqToks(it.name),vs=it.vars||[],tw=nqToks(seg).filter(function(x){return !iw.some(function(w){return nqWm(x,w)})}),best=-1,bs=-1,real=vs.filter(function(v){return v.u!=="+"}).length;
+    vs.forEach(function(v,i){
+      if(v.u==="+")return;var s=0,t=cnPlain((v.n||"")+" "+(v.d||""));
+      nqToks(v.n).forEach(function(w){if(w.length>2&&!/^\d/.test(w)&&NQSTOP.indexOf(w)<0&&tw.some(function(x){return nqWm(x,w)}))s+=2});
+      if(nm.cm&&new RegExp("\\b"+nm.cm+"\\s*(cm|/)").test(t))s+=5;
+      if(nm.por){var r=/(?:(od|do)\s*)?(\d+)(?:\s*[–-]\s*(\d+))?\s*porci/.exec(t);if(r){var lo=r[1]==="do"?0:+r[2],hi=r[1]==="od"?1e9:+(r[3]||r[2]);if(nm.por>=lo&&nm.por<=hi)s+=3}}
+      if(s>bs){bs=s;best=i}
+    });
+    return {i:best,sure:bs>0||real<2||(nm.q>=5&&best>=0&&vs[best].u==="ks")};
+  }
+  function nqImport(){
+    var ta=document.getElementById("nMail"),box=document.getElementById("nImp");if(!ta||!box)return;
+    var txt=ta.value,idx=nqIdx(),lines=[],unk=[],last=null;
+    // bezlepková verzia = príplatok (varianta „+“) k celej položke
+    var gf=function(x,q){var bi=-1;x.it.vars.forEach(function(b,i){if(bi<0&&b.u==="+"&&/bezlepk/.test(cnPlain(b.n)))bi=i});if(bi>=0){var bl=nqLine(x.src,x.it,x.it.vars[bi],q);bl.imp=1;lines.push(bl)}};
+    nqSegs(txt).forEach(function(seg){
+      var tw=nqToks(seg).filter(function(w){return !/^\d/.test(w)}),x=nqBest(idx,tw),nm=nqNums(seg),gl=/bezlepk/.test(cnPlain(seg));
+      if(!x&&gl&&last){gf(last.x,last.q);last=null}
+      if(!x){if(nm.q&&tw.length&&tw.length<=8)unk.push({t:seg,q:nm.q});return}
+      var pv=nqPickV(x.it,seg,nm);if(pv.i<0)return;
+      var v=x.it.vars[pv.i],q=v.u==="ks"?(nm.q||0):(nm.q&&(nm.qs||nm.q<=10)?nm.q:1),w=[];
+      if(!q){q=nqDefQ(v);w.push("počet nie je v e-maile – skontroluj")}
+      if(!pv.sure)w.push("vyber variantu");
+      var l=nqLine(x.src,x.it,v,q);l.imp=1;if(w.length)l.w=w.join(" · ");lines.push(l);
+      last=v.u!=="ks"?{x:x,q:q}:null;
+      if(gl&&last){gf(x,q);last=null}
+    });
+    document.querySelectorAll("#n-body .n-row[data-imp]").forEach(function(r){r.remove()});
+    lines.forEach(nqAddRow);
+    // kontakt a termín (doplnia sa len prázdne polia)
+    var f=function(id,v){var e=document.getElementById(id);if(e&&v&&!e.value.trim())e.value=v};
+    f("nEm",(txt.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)||[]).filter(function(e){return !/mackin/i.test(e)})[0]);
+    f("nTel",(txt.match(/(?:\+|00)421[\s\/]?9\d{2}[\s\/]?\d{3}[\s\/]?\d{3}|\b09\d{2}[\s\/]?\d{3}[\s\/]?\d{3}\b/g)||[])[0]);
+    var nm=/(\p{Lu}[\p{L}'-]+(?:\s\p{Lu}[\p{L}'-]+){1,2})\s*<[^>\n]*@/u.exec(txt),who=nm&&nm[1];
+    if(!who){var ls=txt.split(/\r?\n/).map(function(s){return s.trim()});
+      for(var i=0;i<ls.length&&!who;i++)if(/^(s pozdravom|s pozdravem|pozdravujem|dakujem|dakujeme|pekny den|krasny den|s prianim)/.test(cnPlain(ls[i]))){
+        for(var j=i+1;j<ls.length&&j<i+4;j++){if(!ls[j])continue;if(/^\p{Lu}[\p{L}'-]+(?:\s\p{Lu}[\p{L}'-]+){1,2}$/u.test(ls[j]))who=ls[j];break}}}
+    f("nName",who);
+    var dt=/\b(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(20\d\d))?/.exec(txt);
+    if(dt&&+dt[2]>=1&&+dt[2]<=12)f("nNote","Termín z e-mailu: "+(+dt[1])+". "+(+dt[2])+".");
+    var h=txt.trim()?(lines.length?'<div class="n-ok">✓ Rozpoznané položky: '+lines.length+' – skontroluj počty a varianty nižšie.</div>':'<div class="n-ok warn">Žiadnu položku z cenníka som v e-maile nenašla – pridaj ich hľadaním nižšie.</div>'):"";
+    if(unk.length)h+='<div class="n-unk"><b>Nerozpoznané – doplň:</b>'+unk.map(function(u){var nm=u.t.replace(/\b\d+\s*(ks|kusov|kusy|kus|x|×)?(?=\s|$|[.,!?])/gi," ").replace(/\s+/g," ").replace(/^[\s.,!?:-]+|[\s.,!?:-]+$/g,"").replace(/^(ešte|este|a|aj|prosím|prosim|chcem|objednávam|objednavam)\s+/i,"");nm=nm.charAt(0).toUpperCase()+nm.slice(1);
+      return '<div class="line"><span>'+esc(u.t)+'</span><button type="button" class="x" data-act="nUnk" data-t="'+esc(nm.slice(0,80))+'" data-q="'+u.q+'">+ Pridať</button></div>'}).join("")+'</div>';
+    box.innerHTML=h;
+    nqSumUpd();
+  }
+  function nqPasteRun(){
+    var ta=document.getElementById("nMail");if(!ta)return;
+    var no=function(){ta.focus();toast(canSms()?"Podrž prst v poli a vyber Prilepiť":"Vlož text e-mailu do poľa klávesmi Ctrl+V")};
+    if(!(navigator.clipboard&&navigator.clipboard.readText)){no();return}
+    navigator.clipboard.readText().then(function(t){if(!t||!t.trim()){no();return}ta.value=t;nqImport()},no);
+  }
+
+  function nqMatch(q,s){s=cnPlain(String(s||"").trim());if(!s)return true;var hs=cnPlain((q.name||"")+" "+(q.mail||"")+" "+(q.lines||[]).map(function(l){return l.n}).join(" "))+" "+String(q.contact||"").replace(/\D/g,"")+" #"+q.no;return s.split(/\s+/).every(function(w){return hs.indexOf(w.replace(/^#?(\d)/,"$1"))>=0||hs.indexOf(w)>=0})}
   function nqCard(q){
-    var dt=q.at?new Date(q.at).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric",year:"numeric"}):"",ph=phone(q.contact);
+    var dt=q.at?new Date(q.at).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric",year:"numeric"}):"",ph=phone(q.contact),em=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q.mail||"")?q.mail:"";
     var h='<div class="card fc n-card" data-id="'+q.id+'"'+(nqMatch(q,nqQ)?'':' hidden')+'><div class="line fh"><h3>#'+q.no+' '+esc(q.name||"Bez mena")+'</h3><strong class="vtot">'+cnEur(nqTotal(q))+'</strong></div>';
-    h+='<div class="small">'+esc(dt)+(q.contact?' · '+(ph?'<a href="tel:'+esc(ph)+'">'+esc(q.contact)+'</a>':esc(q.contact)):'')+(q.sms?' · <span class="chip ok">✓ SMS poslaná</span>':'')+'</div><div class="o-items">';
+    h+='<div class="small">'+esc(dt)+(q.contact?' · '+(ph?'<a href="tel:'+esc(ph)+'">'+esc(q.contact)+'</a>':esc(q.contact)):'')+(q.mail?' · '+esc(q.mail):'')+(q.sms?' · <span class="chip ok">✓ SMS poslaná</span>':'')+'</div><div class="o-items">';
     (q.lines||[]).forEach(function(l){h+='<div class="o-it"><span>'+esc(nqLineTxt(l))+'</span><b>'+fmtN(num(l.q))+' × '+(l.p===""||l.p===undefined?'—':cnEur(num(l.p)))+'</b></div>'});
     var sub=nqSub(q),dc=nqDisc(q,sub);if(dc)h+='<div class="o-it"><span>Zľava'+(q.discT==="p"?' '+fmtN(num(q.disc))+' %':'')+'</span><b>−'+cnEur(Math.round(dc*100)/100)+'</b></div>';
     h+='</div>'+(q.note?'<div class="o-note">📝 '+esc(q.note)+'</div>':'');
-    h+='<div class="form"><button class="btn" data-act="nCopy">Kopírovať text</button>'+(ph&&canSms()?'<a class="btn ghost" data-nsms="'+q.id+'" href="sms:'+esc(ph)+'?&body='+encodeURIComponent(nqText(q))+'">Poslať SMS</a>':'')+'</div>';
+    h+='<div class="form"><button class="btn" data-act="nCopy">Kopírovať text</button>'+(em?'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(nqMailUrl(em,q))+'">Napísať e-mail</a>':'')+(ph&&canSms()?'<a class="btn ghost" data-nsms="'+q.id+'" href="sms:'+esc(ph)+'?&body='+encodeURIComponent(nqText(q))+'">Poslať SMS</a>':'')+'</div>';
     h+='<div class="form"><button class="x" data-act="nEdit">Upraviť</button><button class="x" data-act="nDup">Duplikovať</button><button class="x" data-act="nDel">Zmazať</button></div></div>';
     return h;
   }
+  // na mobile e-mailová appka (mailto), na PC rovno nový e-mail v Gmaile
+  function nqMailUrl(em,q){var su="Cenová ponuka – Macka.",bd=nqText(q);
+    return canSms()?"mailto:"+em+"?subject="+encodeURIComponent(su)+"&body="+encodeURIComponent(bd):"https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(em)+"&su="+encodeURIComponent(su)+"&body="+encodeURIComponent(bd)}
   function renderN(){
     var el=document.getElementById("n-body");if(!el)return;
     if(!nqGot||!cnGot){el.innerHTML='<div class="empty">Načítavam údaje…</div>';return}
+    // text zdieľaný z Gmailu (Android: Zdieľať → Macka.) otvorí nové nacenenie
+    if(nqShare!==null&&!nqEdit){nqEdit="new";nqDraft={lines:[],msg:nqShare};nqShare=null;nqAuto=true}
     var h='';
     if(nqEdit){var eq=nqEdit==="new"?nqDraft:nqFind(nqEdit);if(!eq){nqEdit=null;nqDraft=null}else h+=nqForm(eq,nqEdit==="new")}
-    if(!nqEdit)h+='<button class="btn o-new" data-act="nNew">+ Nové nacenenie</button>';
-    if(!NQ.length){el.innerHTML=h+(nqEdit?'':'<div class="empty"><strong>Zatiaľ žiadne nacenenia.</strong>Nové pridáš tlačidlom vyššie.</div>');if(nqEdit)nqSumUpd();return}
+    if(!nqEdit)h+='<div class="form n-new"><button class="btn" data-act="nNewMail">📋 Nové z e-mailu</button><button class="btn ghost" data-act="nNew">+ Nové nacenenie</button></div>';
+    if(!NQ.length){el.innerHTML=h+(nqEdit?'':'<div class="empty"><strong>Zatiaľ žiadne nacenenia.</strong>Skopíruj e-mail od zákazníka a ťukni „Nové z e-mailu“.</div>');nqAfter();return}
     var tl=nqMode==="tiles",op=tl&&nqSel&&nqFind(nqSel);
     if(op)h+='<button class="back" data-act="nBack" style="margin-top:16px">‹ Späť na nacenenia</button>'+nqCard(op);
     else{
-      h+='<h3 class="o-lh">Nacenenia ('+NQ.length+')</h3><div class="form"><input class="grow" id="nQ" type="search" placeholder="Hľadať meno, telefón, položku alebo číslo" value="'+esc(nqQ)+'"></div>'+swHtml("nMode",nqMode)+'<div class="empty" id="nNone" hidden>Nič sa nenašlo.</div>';
+      h+='<h3 class="o-lh">Nacenenia ('+NQ.length+')</h3><div class="form"><input class="grow" id="nQ" type="search" placeholder="Hľadať meno, telefón, e-mail, položku alebo číslo" value="'+esc(nqQ)+'"></div>'+swHtml("nMode",nqMode)+'<div class="empty" id="nNone" hidden>Nič sa nenašlo.</div>';
       if(tl)h+='<div class="rc-tiles">'+NQ.map(function(q){return '<button class="rc-tile tl2 n-tl" data-act="nSel" data-id="'+q.id+'"'+(nqMatch(q,nqQ)?'':' hidden')+'><small>#'+q.no+'</small><span>'+esc(q.name||"Bez mena")+'</span><b>'+cnEur(nqTotal(q))+'</b></button>'}).join("")+'</div>';
       else h+=NQ.map(nqCard).join("");
     }
     el.innerHTML=h;
-    if(nqEdit)nqSumUpd();
+    nqAfter();
     nqFilter();
   }
+  function nqAfter(){if(!nqEdit)return;nqSumUpd();if(nqAuto){nqAuto=false;nqImport()}}
   function nqFilter(){var n=0;document.querySelectorAll("#n-body .n-card,#n-body .n-tl").forEach(function(c){var q=nqFind(c.dataset.id),ok=!q||nqMatch(q,nqQ);c.hidden=!ok;if(ok)n++});var e=document.getElementById("nNone");if(e)e.hidden=n>0}
-  function nqVarOpts(){
-    var s=document.getElementById("nItem"),vs=document.getElementById("nVar");if(!s||!vs)return;
-    var p=s.value.split("|"),it=p[1]&&(CN[p[0]]||[]).filter(function(x){return x.id===p[1]})[0],vars=it&&it.vars||[];
-    vs.hidden=vars.length<2;
-    vs.innerHTML=vars.map(function(v,i){return '<option value="'+i+'">'+esc((v.n||it.name)+(v.d?" ("+v.d+")":"")+" · "+nqPlainPrice(v))+'</option>'}).join("");
-  }
   function nqClose(){nqEdit=null;nqDraft=null;nqPend=false;renderN()}
+  function nqOpenNew(){nqEdit="new";nqDraft={lines:[]};renderN();var f=document.querySelector("#n-body .n-form");if(f)f.scrollIntoView({block:"start"})}
   var nBody=document.getElementById("n-body");
-  nBody.addEventListener("input",function(e){if(e.target.closest(".n-form"))nqSumUpd();if(e.target.id==="nQ"){nqQ=e.target.value;nqFilter()}});
-  nBody.addEventListener("change",function(e){if(e.target.id==="nItem")nqVarOpts();if(e.target.closest(".n-form"))nqSumUpd()});
+  nBody.addEventListener("input",function(e){
+    var tg=e.target;
+    if(tg.id==="nFind"){document.getElementById("nRes").innerHTML=nqFindHtml(tg.value);return}
+    if(tg.classList.contains("n-q")||tg.classList.contains("n-p")){var rw=tg.closest(".n-row");if(rw&&rw.dataset.w)rw.removeAttribute("data-w")}
+    if(tg.closest(".n-form"))nqSumUpd();
+    if(tg.id==="nQ"){nqQ=tg.value;nqFilter()}
+  });
+  nBody.addEventListener("paste",function(e){if(e.target.id==="nMail")setTimeout(nqImport,0)});
+  nBody.addEventListener("change",function(e){
+    var tg=e.target;
+    if(tg.classList.contains("n-v")&&tg.value!==""){
+      var rw=tg.closest(".n-row"),it=nqIt(rw.dataset.src,rw.dataset.item),v=it&&(it.vars||[])[+tg.value];
+      if(v){var l=nqLine(rw.dataset.src,it,v,num(rw.querySelector(".n-q").value)||nqDefQ(v));if(rw.dataset.imp)l.imp=1;rw.outerHTML=nqRow(l)}
+    }
+    if(tg.closest(".n-form"))nqSumUpd();
+  });
   nBody.addEventListener("click",function(e){
     var a0=e.target.closest&&e.target.closest("a[data-nsms]");
     if(a0){var sq=nqFind(a0.dataset.nsms);if(sq&&!sq.sms)setTimeout(function(){setDoc(doc(db,"apps","nacenenia","items",sq.id),JSON.parse(ser(Object.assign({},sq,{id:undefined,sms:new Date().toISOString()})))).catch(fail)},500);return}
@@ -2682,34 +2847,41 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(a==="nMode"){nqMode=t.dataset.m;nqSel=null;vwSet("mt_nview",nqMode);renderN();return}
     if(a==="nSel"){nqSel=t.dataset.id;renderN();window.scrollTo(0,0);return}
     if(a==="nBack"){nqSel=null;renderN();return}
-    if(a==="nNew"){nqEdit="new";nqDraft={lines:[]};renderN();var nn=document.getElementById("nName");if(nn){nn.closest(".card").scrollIntoView({block:"start"});nn.focus()}return}
+    if(a==="nNew"){nqOpenNew();var nn=document.getElementById("nName");if(nn)nn.focus();return}
+    if(a==="nNewMail"){nqOpenNew();nqPasteRun();return}
+    if(a==="nPaste"){nqPasteRun();return}
+    if(a==="nImpRun"){nqImport();return}
+    if(a==="nUnk"){nqAddRow({n:t.dataset.t,q:num(t.dataset.q)||1,p:""});var ln=t.closest(".line");if(ln)ln.remove();nqSumUpd();return}
     if(a==="nEdit"){nqEdit=id;renderN();window.scrollTo(0,0);return}
-    if(a==="nDup"){var dq=nqFind(id);if(!dq)return;nqEdit="new";nqDraft=JSON.parse(JSON.stringify({name:dq.name,contact:dq.contact,lines:dq.lines,disc:dq.disc,discT:dq.discT,note:dq.note}));renderN();window.scrollTo(0,0);toast("Kópia nacenenia č. "+dq.no+" – uprav a ulož");return}
+    if(a==="nDup"){var dq=nqFind(id);if(!dq)return;nqEdit="new";nqDraft=JSON.parse(JSON.stringify({name:dq.name,contact:dq.contact,mail:dq.mail,lines:dq.lines,disc:dq.disc,discT:dq.discT,note:dq.note}));renderN();window.scrollTo(0,0);toast("Kópia nacenenia č. "+dq.no+" – uprav a ulož");return}
     if(a==="nCancel"){nqClose();return}
     if(a==="nDelRow"){var rw=t.closest(".n-row");if(rw)rw.remove();nqSumUpd();return}
-    if(a==="nOwn"){document.querySelector("#n-body .n-rows").insertAdjacentHTML("beforeend",nqRow({n:"",q:1,p:""}));var rs=document.querySelectorAll("#n-body .n-nm");if(rs.length)rs[rs.length-1].focus();nqSumUpd();return}
-    if(a==="nAdd"){
-      var p=(document.getElementById("nItem").value||"").split("|"),it=p[1]&&(CN[p[0]]||[]).filter(function(x){return x.id===p[1]})[0];
-      if(!it){alert("Vyber položku z cenníka.");return}
-      var v=(it.vars||[])[+document.getElementById("nVar").value||0]||{},qv=num(document.getElementById("nAddQ").value);
-      var l={n:it.name+(v.n&&v.n!==it.name?" – "+v.n:""),d:v.d||"",q:qv>0?qv:(v.u==="ks"&&v.min?v.min:1),p:typeof v.p==="number"?v.p:"",u:v.u||"",src:p[0],item:it.id};
-      if(typeof v.p!=="number"&&v.p)l.d=(l.d?l.d+", ":"")+v.p;if(v.od)l.od=true;if(v.min)l.min=v.min;
-      document.querySelector("#n-body .n-rows").insertAdjacentHTML("beforeend",nqRow(l));
-      document.getElementById("nItem").value="";document.getElementById("nAddQ").value="";nqVarOpts();nqSumUpd();return;
+    if(a==="nOwn"){nqAddRow({n:"",q:1,p:""});var rs=document.querySelectorAll("#n-body .n-nm");if(rs.length)rs[rs.length-1].focus();nqSumUpd();return}
+    if(a==="nPick"){
+      var k=t.dataset.k.split("|"),it=nqIt(k[0],k[1]),v=it&&(it.vars||[])[+k[2]];if(!v)return;
+      var row=nqAddRow(nqLine(k[0],it,v,nqDefQ(v)));
+      document.getElementById("nFind").value="";document.getElementById("nRes").innerHTML="";nqSumUpd();
+      var qi=row&&row.querySelector(".n-q");if(qi){qi.focus();qi.select()}
+      return;
     }
     if(a==="nSave"){
       var q=nqRead();
       q.lines=q.lines.filter(function(l){return l.n&&num(l.q)>0});
       if(!q.lines.length){alert("Pridaj aspoň jednu položku s počtom.");return}
+      if(q.lines.some(function(l){return l.p===""})&&!confirm("Niektoré položky nemajú cenu (rátajú sa ako 0 €). Uložiť aj tak?"))return;
       var now=new Date().toISOString(),o;
       if(nqEdit!=="new"){o=nqFind(nqEdit);if(!o){nqClose();return}}
       else{var mx=0;NQ.forEach(function(x){if(x.no>mx)mx=x.no});o={id:uid(),no:mx+1,at:now}}
-      var out={no:o.no,at:o.at,up:now,name:q.name,contact:q.contact,lines:q.lines,disc:q.disc>0?q.disc:undefined,discT:q.disc>0?q.discT:undefined,note:q.note||undefined,sms:o.sms};
+      var out={no:o.no,at:o.at,up:now,name:q.name,contact:q.contact,mail:q.mail||undefined,msg:q.msg||undefined,lines:q.lines,disc:q.disc>0?q.disc:undefined,discT:q.disc>0?q.discT:undefined,note:q.note||undefined,sms:o.sms};
       setDoc(doc(db,"apps","nacenenia","items",o.id),JSON.parse(ser(out))).catch(fail);
-      okToast("Nacenenie č. "+o.no+" je uložené · "+cnEur(nqTotal(out)));nqSel=null;nqClose();return;
+      var msg="Nacenenie č. "+o.no+" je uložené · "+cnEur(nqTotal(out));
+      if(t.dataset.copy){var tx=nqText(out);
+        (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){okToast(msg+" · text skopírovaný, vlož ho do odpovede")},function(){okToast(msg);prompt("Skopíruj text:",tx)})}
+      else okToast(msg);
+      nqSel=null;nqClose();return;
     }
-    if(a==="nCopy"){var cq=nqFind(id);if(!cq)return;var tx=nqText(cq);
-      (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){okToast("Text cenovej ponuky je skopírovaný")},function(){prompt("Skopíruj text:",tx)});return}
+    if(a==="nCopy"){var cq=nqFind(id);if(!cq)return;var tx2=nqText(cq);
+      (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(tx2):Promise.reject()).then(function(){okToast("Text cenovej ponuky je skopírovaný")},function(){prompt("Skopíruj text:",tx2)});return}
     if(a==="nDel"){var xq=nqFind(id);if(!xq||!confirm("Zmazať nacenenie č. "+xq.no+"?"))return;deleteDoc(doc(db,"apps","nacenenia","items",xq.id)).catch(fail);nqSel=null;return}
   });
   nBody.addEventListener("focusout",function(){if(!nqPend||nqEdit)return;nqPend=false;renderN()});
