@@ -338,12 +338,6 @@ button.row.kb.kb .kt{color:var(--berry)}
 .card.fc>h3.fh{margin:-16px -16px 12px;padding:12px 16px}
 .o-card.fc h3.o-name{color:var(--berry)}
 .rc-tile.o-tl.o-tl{border:2px solid var(--line);border-left:6px solid var(--berry)}
-/* celá appka: každá karta má rovnaký rám, nadpis karty (prvé h3) je ružová hlavička */
-.card.card{border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:16px;overflow:hidden}
-.card.chk.chk{border-color:var(--berry)}
-.card>h3:first-child{margin:-16px -16px 12px;padding:12px 16px;background:var(--rose);border-bottom:2px solid var(--line);color:var(--berry)}
-a.row.r-akcie.r-akcie{background:var(--rose);color:var(--berry);border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;box-shadow:var(--shadow)}
-@media print{.card>h3:first-child{margin:0 0 8px;padding:0;background:none;border:0}}
 </style>
 </head>
 <body>
@@ -709,7 +703,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(!S.boxes.length&&bxEd!=="new")h+='<div class="empty"><strong>Zatiaľ žiadne krabičky.</strong>Najprv pridaj koláče z receptov v záložke Koláče, potom tu vytvor krabičku.</div>';
     S.boxes.forEach(function(b){
       if(bxEd===b.id){h+=bxForm(b);return}
-      h+='<div class="card fc" data-id="'+esc(b.id)+'"><div class="line fh"><h3>'+esc(b.name)+'</h3><strong>'+eur(b.price)+' s DPH</strong></div><div class="small">'+esc(b.desc||"")+'</div>';
+      h+='<div class="card" data-id="'+esc(b.id)+'"><div class="line" style="border:0"><h3>'+esc(b.name)+'</h3><strong>'+eur(b.price)+' s DPH</strong></div><div class="small">'+esc(b.desc||"")+'</div>';
       b.comp.forEach(function(c){var k=cake(c.cakeId);h+='<div class="line"><span>'+esc(k?k.name:"?")+'</span><span>'+c.qty+' ks</span></div>'});
       var oq=boxQty(allLines())[b.id]||0,pq=Math.round(num((S.plan||{})[b.id]))||0;
       h+='<div class="form" style="align-items:center;margin-top:8px"><span class="small">Piecť spolu (aj do zásoby)</span><input class="v-plan" data-id="'+b.id+'" type="number" min="0" inputmode="numeric" style="width:90px" value="'+(pq||"")+'" placeholder="'+oq+'"><span class="small">objednané '+oq+(pq>oq?' · do zásoby '+(pq-oq):'')+'</span></div>';
@@ -1344,7 +1338,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     });
   }
   function rcDetail(r){
-    var h='<button class="back" data-act="rBack">‹ Recepty</button><div class="card fc"><div class="cn-h fh"><h3>'+esc(r.name)+'</h3><button class="x" data-act="rEdit">Upraviť</button></div>';
+    var h='<button class="back" data-act="rBack">‹ Recepty</button><div class="card"><div class="cn-h"><h3>'+esc(r.name)+'</h3><button class="x" data-act="rEdit">Upraviť</button></div>';
     var meta=[r.yield,num(r.min)?"práca "+r.min+" min na dávku":""].filter(Boolean);if(meta.length)h+='<div class="small">'+esc(meta.join(" · "))+'</div>';
     var al=algList(r.alg);h+='<div style="margin-top:6px">'+(al.length?al.map(function(n){return '<span class="tag alg">'+n+' '+ALG[n]+'</span>'}).join(""):'<span class="small">Alergény nie sú zadané.</span>')+'</div>';
     h+='<div class="rc-part"><h4>Norma'+(batchOf(r)>1?' na dávku '+batchOf(r)+' ks':'')+'</h4>'+normTable({batch:r.batch,items:r.items||[]})+'</div>';
@@ -1546,7 +1540,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(lnkOk)h+='<div class="small" style="margin:10px 4px 0">Ceny z tabuľky, naposledy načítané '+esc(new Date(SR.sync).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+'.</div>';
     if(!SR.items.length){el.innerHTML=h+lnk+'<div class="empty"><strong>Katalóg je prázdny.</strong>Prepoj tabuľku s cenami nižšie alebo pridaj suroviny ručne.</div>';return}
     var sTl=srMode==="tiles",sOp=sTl&&srSel&&ing(srSel);
-    if(sOp)h+='<button class="back" data-act="sBack" style="margin-top:12px">‹ Späť na suroviny</button><div class="sr-list" id="srList">';
+    if(sOp)h+='<button class="back" data-act="sBack" style="margin-top:12px">‹ Späť na suroviny</button><div class="card" id="srList">';
     else if(sTl){
       h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div>'+swHtml("sMode",srMode)+'<div class="rc-tiles" id="srList">';
       SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){var u=unitCost(g),egg=eggG(g.name)&&eggItem()&&eggItem()!==g;
@@ -2010,7 +2004,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(op)h+='<button class="back" data-act="vBack">‹ Späť</button>';else h+=vSw();
     VS.people.forEach(function(p,i){
       if(op&&p.id!==vOpen)return;
-      h+='<div class="card fc" data-p="'+p.id+'"><div class="line fh"><h3>'+esc(p.name)+(p.active===false?' <span class="small">skrytá</span>':'')+'</h3><span>'+(i?'<button class="x" data-act="vUp" aria-label="Posunúť vyššie">↑</button>':'')+'<button class="x" data-act="vDelP">Zmazať</button></span></div><div class="vgrid">';
+      h+='<div class="card" data-p="'+p.id+'"><div class="line" style="border:0"><h3>'+esc(p.name)+(p.active===false?' <span class="small">skrytá</span>':'')+'</h3><span>'+(i?'<button class="x" data-act="vUp" aria-label="Posunúť vyššie">↑</button>':'')+'<button class="x" data-act="vDelP">Zmazať</button></span></div><div class="vgrid">';
       h+='<label>Meno<input class="vpin" data-k="name" value="'+esc(p.name)+'"></label>';
       h+='<label>Typ<select class="vpin" data-k="type"><option value="emp"'+(p.type!=="brig"?' selected':'')+'>Zamestnanec</option><option value="brig"'+(p.type==="brig"?' selected':'')+'>Brigádnik</option></select></label>';
       h+='<label>Hodinovka (€)<input class="vpin" data-k="rate" data-n="1" inputmode="decimal" value="'+nv(p.rate)+'"></label>';
@@ -2479,7 +2473,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(vGsOn())h+='<div class="form"><button class="btn" data-act="zNow"'+(zBusy?' disabled':'')+'>'+(zBusy==="now"?'Zálohujem…':'Zálohovať teraz')+'</button></div>';
     h+='</div>';
     if(vGsOn()){
-      h+='<div class="card fc"><div class="line fh"><h3>Zálohy na Disku</h3><button class="x" data-act="zList"'+(zBusy?' disabled':'')+'>Obnoviť zoznam</button></div>';
+      h+='<div class="card"><div class="line" style="border:0"><h3>Zálohy na Disku</h3><button class="x" data-act="zList"'+(zBusy?' disabled':'')+'>Obnoviť zoznam</button></div>';
       if(zErr)h+='<div class="small warn">'+esc(zErr)+'</div>';
       if(zBusy==="list")h+='<div class="small">Načítavam…</div>';
       else if(zFiles&&!zFiles.length)h+='<div class="small">Zatiaľ žiadne zálohy.</div>';
