@@ -335,6 +335,9 @@ button.row.kb.kb .kt{color:var(--berry)}
 .mk-c .mk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px 12px}
 .mk-c .mk-g span{display:flex;flex-direction:column;font-weight:800}.mk-c .mk-g small{font-weight:600;color:var(--muted)}
 .mk-c .mk-g span:last-child{text-align:right}.mk-c .mk-g span:nth-child(2){text-align:center}
+.card.fc>h3.fh{margin:-16px -16px 12px;padding:12px 16px}
+.o-card.fc h3.o-name{color:var(--berry)}
+.rc-tile.o-tl.o-tl{border:2px solid var(--line);border-left:6px solid var(--berry)}
 </style>
 </head>
 <body>
@@ -718,7 +721,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   // úprava krabičky: názov, popis, cena, koláče a ks
   function bxForm(b){
     var cs=S.cakes.slice().sort(function(x,y){return x.name.localeCompare(y.name,"sk")});
-    var h='<div class="card o-form bx-form" data-id="'+(b?esc(b.id):'')+'"><h3>'+(b?'Upraviť krabičku':'Nová krabička')+'</h3>';
+    var h='<div class="card fc o-form bx-form" data-id="'+(b?esc(b.id):'')+'"><h3 class="fh">'+(b?'Upraviť krabičku':'Nová krabička')+'</h3>';
     h+='<label class="o-lb" for="bxName">Názov</label><input id="bxName" value="'+esc(b?b.name:"")+'" placeholder="napr. Veľkonočná krabička">';
     h+='<label class="o-lb" for="bxDesc">Popis</label><input id="bxDesc" value="'+esc(b&&b.desc||"")+'" placeholder="napr. 12 ks, 4 druhy">';
     h+='<label class="o-lb" for="bxPrice">Cena s DPH €</label><input class="num" id="bxPrice" inputmode="decimal" style="width:140px" value="'+(b&&b.price?String(b.price).replace(".",","):"")+'">';
@@ -766,7 +769,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     }
     if(!e&&!oOpen)h+='<button class="btn o-new" data-act="oNew">+ Nová objednávka</button>';
     else{
-      h+='<div class="card o-form"><h3>'+(e?'Upraviť objednávku č. '+e.no:'Nová objednávka')+'</h3>';
+      h+='<div class="card fc o-form"><h3 class="fh">'+(e?'Upraviť objednávku č. '+e.no:'Nová objednávka')+'</h3>';
       h+='<div class="o-sec"><h4>👤 Zákazník</h4><label class="o-lb" for="oName">Meno a priezvisko</label><input id="oName" value="'+(e?esc(e.name):'')+'"><label class="o-lb" for="oContact">Telefón</label><input id="oContact" type="tel" inputmode="tel" value="'+(e?esc(e.contact):'')+'"></div>';
       h+='<div class="o-sec"><h4>📦 Krabičky</h4>';
       S.boxes.forEach(function(b){h+='<div class="o-bx"><span><b>'+esc(b.name)+'</b><span class="small"> · '+eur(b.price)+'</span></span><span class="o-step"><button class="st" data-act="oStep" data-d="-1" aria-label="Menej">−</button><input class="num o-qty" data-kind="box" data-id="'+b.id+'" inputmode="numeric" value="'+(q("box",b.id)||0)+'"><button class="st" data-act="oStep" data-d="1" aria-label="Viac">+</button></span></div>'});
@@ -793,8 +796,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       function it(x){return '<div class="o-it"><span>'+x[0]+'</span><b>'+x[1]+' ks'+'</b></div>'}
       var pr=oPrice(o),hasPr=pr||o.p0,dt=o.sms&&o.sms!=="no"?new Date(o.sms).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
       var chips=(o.sms==="no"?'<span class="chip off">Bez SMS</span>':o.sms?'<span class="chip ok">✓ SMS odoslaná '+esc(dt)+'</span>':phone(o.contact)?'<span class="chip wait">SMS neodoslaná</span>':'<span class="chip off">Bez telefónu</span>')+(o.odb?'<span class="chip odb">📅 Odber '+esc(o.odb)+'</span>':'');
-      h+='<div class="card o-card'+(o.id===oFlash?' flash':'')+'" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'>'+
-        '<div class="o-head"><span class="o-no">#'+o.no+'</span><h3 class="o-name">'+esc(o.name)+'</h3><span class="o-ed"><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div>'+
+      h+='<div class="card fc o-card'+(o.id===oFlash?' flash':'')+'" data-id="'+o.id+'"'+(oMatch(o,oQ)?'':' hidden')+'>'+
+        '<div class="o-head fh"><span class="o-no">#'+o.no+'</span><h3 class="o-name">'+esc(o.name)+'</h3><span class="o-ed"><button class="x" data-act="editOrder" aria-label="Upraviť objednávku">Upraviť</button><button class="x" data-act="delOrder" aria-label="Zmazať objednávku">Zmazať</button></span></div>'+
         (o.contact?'<div class="o-tel">'+(phone(o.contact)?'<a href="tel:'+esc(phone(o.contact))+'">📞 '+esc(o.contact)+'</a>':esc(o.contact))+'</div>':'')+
         '<div class="o-chips">'+chips+'</div>'+
         '<div class="o-items">'+bl.map(it).join("")+(cl.length?'<div class="o-sub">Koláče navyše</div>'+cl.map(it).join(""):'')+'</div>'+
@@ -1068,7 +1071,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     var L=akList(),on=L.filter(function(a){return !akIsDone(a)}),off=L.filter(akIsDone);
     var h=on.length?on.map(function(a){return row(a,false)}).join(""):'<div class="empty">Žiadna prebiehajúca akcia.</div>';
     if(akNew){
-      h+='<div class="card o-form" style="margin-top:22px"><h3>Nová akcia</h3>';
+      h+='<div class="card fc o-form" style="margin-top:22px"><h3 class="fh">Nová akcia</h3>';
       h+='<label class="o-lb" for="aName">Názov</label><input id="aName" placeholder="napr. Veľká noc 2027">';
       h+='<label class="o-lb" for="aOdb">Bežný odber (ide do SMS)</label><input id="aOdb" placeholder="napr. 3. 4. od 9:00 do 15:00"><div class="small">Viac dní oddeľ slovom „alebo“ – SMS sa potom zákazníka opýta, ktorý deň mu vyhovuje.</div>';
       h+='<div class="small" style="margin-top:10px">Koláče (z receptov) a krabičky pridáš v akcii.</div>';
