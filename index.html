@@ -318,6 +318,23 @@ a.v-st:active{transform:scale(.98)}
 .h-line{display:none;width:min(80%,300px);height:auto;margin:6px auto 0;stroke:var(--berry)}
 :where(.th-s) .h-line{display:block}
 .thsw{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* jednotné rámovanie kariet (ako nákupný zoznam): bordový pruh vľavo, ružová hlavička, bordový názov */
+.card.fc,details.card{border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:16px;overflow:hidden}
+.card.fc>.fh{margin:-16px -16px 12px;padding:12px 16px;background:var(--rose);border-bottom:2px solid var(--line)}
+.card.fc>.fh h3{margin:0;color:var(--berry)}
+details.card>summary{margin:-16px;padding:14px 16px;background:var(--rose);color:var(--berry);font-weight:800}
+details.card[open]>summary{margin-bottom:12px;border-bottom:2px solid var(--line)}
+button.row.kb.kb{background:var(--rose);border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;box-shadow:var(--shadow)}
+button.row.kb.kb .kt{color:var(--berry)}
+.sr-list .sr-row{border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--surface);box-shadow:var(--shadow)}
+.sr-list .sr-row:last-child{border-bottom:2px solid var(--line)}
+.sr-list .sr-row b{color:var(--berry)}
+.mk-c{display:block;width:100%;font:inherit;text-align:left;color:inherit;cursor:pointer;padding:0;margin:12px 0;background:var(--surface);border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.mk-c .fh{display:block;padding:10px 12px;background:var(--rose);border-bottom:2px solid var(--line)}
+.mk-c .fh b{display:block;color:var(--berry);font-weight:800}
+.mk-c .mk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px 12px}
+.mk-c .mk-g span{display:flex;flex-direction:column;font-weight:800}.mk-c .mk-g small{font-weight:600;color:var(--muted)}
+.mk-c .mk-g span:last-child{text-align:right}.mk-c .mk-g span:nth-child(2){text-align:center}
 </style>
 </head>
 <body>
@@ -1527,7 +1544,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
         h+='<button class="rc-tile tl2 sr-tl" data-act="sSel" data-id="'+g.id+'" data-s="'+esc(cnPlain(g.name+" "+(g.sup||"")))+'"><span>'+esc(g.name)+'</span><b'+(u===null&&!egg?' class="warn"':'')+'>'+(egg?'nepoužíva sa':u===null?'bez ceny':e2(u*UF[g.unit][1]).replace(/ /g,"\u00a0")+'/'+g.unit)+'</b></button>'});
       el.innerHTML=h+'</div>'+lnk;srFilter();return;
     }
-    else h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div>'+swHtml("sMode",srMode)+'<div class="card" id="srList">';
+    else h+='<div class="form"><input class="grow" id="srQ" type="search" placeholder="Hľadať surovinu" value="'+esc(srQ)+'"></div>'+swHtml("sMode",srMode)+'<div class="sr-list" id="srList">';
     SR.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).forEach(function(g){
       if(sOp&&g.id!==srSel)return;
       if(srEdit===g.id){
@@ -1677,8 +1694,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function cnPlain(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
   function cnItemView(it){
-    var h='<div class="card cn-item" data-id="'+esc(it.id)+'" data-s="'+esc(cnPlain([it.name,it.desc,it.flav,(it.vars||[]).map(function(v){return v.n+" "+v.d}).join(" ")].join(" ")))+'">';
-    h+='<div class="cn-h"><h3>'+esc(it.name||"Bez názvu")+'</h3><button class="x" data-act="cEdit" aria-label="Upraviť '+esc(it.name)+'">Upraviť</button></div>';
+    var h='<div class="card fc cn-item" data-id="'+esc(it.id)+'" data-s="'+esc(cnPlain([it.name,it.desc,it.flav,(it.vars||[]).map(function(v){return v.n+" "+v.d}).join(" ")].join(" ")))+'">';
+    h+='<div class="cn-h fh"><h3>'+esc(it.name||"Bez názvu")+'</h3><button class="x" data-act="cEdit" aria-label="Upraviť '+esc(it.name)+'">Upraviť</button></div>';
     if(it.desc)h+='<div class="small">'+esc(it.desc)+'</div>';
     if((it.vars||[]).length){
       h+='<table class="cn-t"><tbody>';
@@ -1923,7 +1940,7 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     ps.forEach(function(p){
       if(op&&p.id!==vOpen)return;
       var e=en[p.id]||{},t=vTotal(p,e);
-      h+='<div class="card" data-p="'+p.id+'"><div class="line" style="border:0"><h3>'+esc(p.name)+(p.type==="brig"?' <span class="small">brigádnik</span>':'')+'</h3><strong class="vtot vt">'+(t==null?"—":eur0(t))+'</strong></div>';
+      h+='<div class="card fc" data-p="'+p.id+'"><div class="line fh"><h3>'+esc(p.name)+(p.type==="brig"?' <span class="small">brigádnik</span>':'')+'</h3><strong class="vtot vt">'+(t==null?"—":eur0(t))+'</strong></div>';
       {
         var bz=vBusy[p.id];
         h+='<div class="vact"><button class="btn sm" data-act="vLoad"'+(bz?' disabled':'')+'>'+(bz==="load"?'Načítavam…':'Načítať dáta')+'</button><button class="btn sm ghost" data-act="vMail"'+(bz?' disabled':'')+'>'+(bz==="mail"?'Posielam…':'Poslať e-mail')+'</button></div>';
@@ -2317,15 +2334,15 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
       h+='<div class="rc-tiles">'+rows.map(function(x){var c=x.c,low=c.r&&(c.zisk<0||(S.ciel&&c.m<S.ciel));return '<button class="rc-tile tl2 mk-tl" data-act="mOpen" data-k="'+esc(x.key)+'"><span>'+esc(x.name)+'</span><small>'+cnPrice(x.v)+'</small><b'+(low?' class="warn"':c.r?'':' class="mut"')+'>'+(c.r?pc(c.m):'bez receptu')+'</b></button>'}).join("")+'</div>';
       return h+mkSetView(S);
     }
-    h+='<div class="card"><table class="nw"><thead><tr><th>Koláč</th><th class="r">Predaj<div class="small">bez DPH</div></th><th class="r">Náklad</th><th class="r">Marža</th></tr></thead><tbody>';
-    if(!rows.length)h+='<tr><td colspan="4" class="small">V cenníku koláčov nie sú položky s cenou.</td></tr>';
+    if(!rows.length)h+='<div class="empty">V cenníku koláčov nie sú položky s cenou.</div>';
     rows.forEach(function(x){
       var c=x.c,low=c.r&&S.ciel&&c.m<S.ciel;
-      h+='<tr><td><button class="linkbtn" data-act="mOpen" data-k="'+esc(x.key)+'">'+esc(x.name)+'</button><div class="small">'+cnPrice(x.v)+(c.miss.length?c.miss.map(function(t){return ' <span class="tag">'+t+'</span>'}).join(""):"")+'</div></td>';
-      if(!c.r)h+='<td class="r">'+e2(x.v.p/(1+S.dph/100))+'</td><td class="r">—</td><td class="r">—</td></tr>';
-      else h+='<td class="r">'+e2(c.pn)+'</td><td class="r">'+e2(c.cost)+'</td><td class="r"><span'+(low||c.zisk<0?' class="warn"':'')+'>'+pc(c.m)+'</span><div class="small">'+e2(c.zisk)+'</div></td></tr>';
+      h+='<button class="mk-c" data-act="mOpen" data-k="'+esc(x.key)+'"><span class="fh"><b>'+esc(x.name)+'</b><span class="small">'+cnPrice(x.v)+(c.miss.length?c.miss.map(function(t){return ' <span class="tag">'+t+'</span>'}).join(""):"")+'</span></span><span class="mk-g">';
+      if(!c.r)h+='<span><small>Predaj bez DPH</small>'+e2(x.v.p/(1+S.dph/100))+'</span><span><small>Náklad</small>—</span><span><small>Marža</small>—</span>';
+      else h+='<span><small>Predaj bez DPH</small>'+e2(c.pn)+'</span><span><small>Náklad</small>'+e2(c.cost)+'</span><span><small>Marža</small><em'+(low||c.zisk<0?' class="warn"':'')+' style="font-style:normal">'+pc(c.m)+'</em><small>'+e2(c.zisk)+'</small></span>';
+      h+='</span></button>';
     });
-    h+='</tbody></table><div class="small">Náklad = suroviny a obaly + straty + práca + réžia + neodpredané kusy + poplatky za karty. Marža = zisk z predajnej ceny bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div></div>';
+    h+='<div class="small">Náklad = suroviny a obaly + straty + práca + réžia + neodpredané kusy + poplatky za karty. Marža = zisk z predajnej ceny bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div>';
     h+=mkSetView(S);
     return h;
   }
