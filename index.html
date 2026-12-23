@@ -163,8 +163,6 @@ td.r,th.r{text-align:right}
 .v-st{background:var(--sec,var(--xmas));border-radius:14px;padding:10px 12px;color:var(--tile-ink)}
 .v-st b{display:block;font-size:1.3rem;line-height:1.2;overflow-wrap:anywhere}
 .v-st span{font-size:.82rem;font-weight:700;opacity:.85}
-.card{border-left:6px solid var(--berry)}
-.card.o-card{border-left-width:1px}
 .card h3{color:var(--berry)}
 .o-card h3.o-name{color:var(--ink)}
 td.r{font-weight:700;white-space:nowrap}
@@ -198,7 +196,7 @@ td .small{font-weight:600}
 .vout .ck{font-size:1.2rem;line-height:1}
 tr.ingby td{padding:4px 8px 10px 14px;font-size:.88rem;border-top:0}
 table.ingc{width:100%;margin-top:4px}table.ingc td{padding:3px 0;border:0}table.ingc tr+tr td{border-top:1px solid var(--line)}
-details.sh-c{border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;margin:12px 0;background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}details.sh-c>summary{cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--rose);list-style:none}details.sh-c>summary::-webkit-details-marker{display:none}details.sh-c>summary .kt{font-weight:800;color:var(--berry)}details.sh-c>summary .kt:before{content:"▸ "}details.sh-c[open]>summary .kt:before{content:"▾ "}details.sh-c[open]>summary{border-bottom:2px solid var(--line)}details.sh-c table{margin:0}details.sh-c tr:last-child td{border-bottom:0}
+details.sh-c{border:2px solid var(--line);border-radius:14px;margin:12px 0;background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}details.sh-c>summary{cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--rose);list-style:none}details.sh-c>summary::-webkit-details-marker{display:none}details.sh-c>summary .kt{font-weight:800;color:var(--berry)}details.sh-c>summary .kt:before{content:"▸ "}details.sh-c[open]>summary .kt:before{content:"▾ "}details.sh-c[open]>summary{border-bottom:2px solid var(--line)}details.sh-c table{margin:0}details.sh-c tr:last-child td{border-bottom:0}
 .ingt{cursor:pointer}.ingt:before{content:"▸ ";color:var(--berry)}.ingt.on:before{content:"▾ "}
 .vout details.pg summary{cursor:pointer}
 .vout details.pg table{margin-top:4px;font-size:.85rem}
@@ -273,7 +271,7 @@ button.row.kb>span[aria-hidden]{font-size:1.6rem;font-weight:800;color:var(--ber
 .small strong{color:var(--ink)}
 .sr-row b{font-size:1.02rem}
 .h-date{margin:4px 0 0;font-weight:700;color:var(--muted)}
-.zban{border-left:6px solid var(--berry);padding:14px 18px;font-size:1.05rem}
+.zban{padding:14px 18px;font-size:1.05rem}
 .h-sum{margin:0 0 16px}
 a.v-st{text-decoration:none;display:block;box-shadow:var(--shadow);background:var(--surface);border:2px solid var(--line);color:var(--ink)}
 a.v-st b{color:var(--berry)}
@@ -337,17 +335,17 @@ a.v-st:active{transform:scale(.98)}
 :where(.th-s) .h-line{display:block}
 .thsw{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* jednotné rámovanie kariet (ako nákupný zoznam): bordový pruh vľavo, ružová hlavička, bordový názov */
-.card.fc,details.card{border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:16px;overflow:hidden}
+.card.fc,details.card{border:2px solid var(--line);border-radius:16px;overflow:hidden}
 .card.fc>.fh{margin:-16px -16px 12px;padding:12px 16px;background:var(--rose);border-bottom:2px solid var(--line)}
 .card.fc>.fh h3{margin:0;color:var(--berry)}
 details.card>summary{margin:-16px;padding:14px 16px;background:var(--rose);color:var(--berry);font-weight:800}
 details.card[open]>summary{margin-bottom:12px;border-bottom:2px solid var(--line)}
-button.row.kb.kb{background:var(--rose);border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;box-shadow:var(--shadow)}
+button.row.kb.kb{background:var(--rose);border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 button.row.kb.kb .kt{color:var(--berry)}
-.sr-list .sr-row{border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--surface);box-shadow:var(--shadow)}
+.sr-list .sr-row{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--surface);box-shadow:var(--shadow)}
 .sr-list .sr-row:last-child{border-bottom:2px solid var(--line)}
 .sr-list .sr-row b{color:var(--berry)}
-.mk-c{display:block;width:100%;font:inherit;text-align:left;color:inherit;cursor:pointer;padding:0;margin:12px 0;background:var(--surface);border:2px solid var(--line);border-left:6px solid var(--berry);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.mk-c{display:block;width:100%;font:inherit;text-align:left;color:inherit;cursor:pointer;padding:0;margin:12px 0;background:var(--surface);border:2px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
 .mk-c .fh{display:block;padding:10px 12px;background:var(--rose);border-bottom:2px solid var(--line)}
 .mk-c .fh b{display:block;color:var(--berry);font-weight:800}
 .mk-c .mk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px 12px}
@@ -355,7 +353,7 @@ button.row.kb.kb .kt{color:var(--berry)}
 .mk-c .mk-g span:last-child{text-align:right}.mk-c .mk-g span:nth-child(2){text-align:center}
 .card.fc>h3.fh{margin:-16px -16px 12px;padding:12px 16px}
 .o-card.fc h3.o-name{color:var(--berry)}
-.rc-tile.o-tl.o-tl{border:2px solid var(--line);border-left:6px solid var(--berry)}
+.rc-tile.o-tl.o-tl{border:2px solid var(--line);}
 </style>
 </head>
 <body>
