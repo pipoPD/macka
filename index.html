@@ -394,7 +394,7 @@ button.row.kb.kb .kt{color:var(--berry)}
       </a>
       <a class="tile t-naklady" href="#naklady">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
-        <div><span>Náklady</span><small>Marže, réžia, suroviny</small></div>
+        <div><span>Náklady</span><small>Marže, suroviny, firma</small></div>
       </a>
       <a class="tile t-nacenenie" href="#nacenenie">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8v3H8z"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>
@@ -478,7 +478,7 @@ button.row.kb.kb .kt{color:var(--berry)}
     <nav class="grid sub-grid" aria-label="Náklady">
       <a class="tile t-naklady" href="#naklady/marze">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>
-        <div><span>Marže koláčov</span><small id="nkM">Náklad a odporúčaná cena</small></div>
+        <div><span>Marže koláčov</span><small id="nkM">Výroba a predaj</small></div>
       </a>
       <a class="tile t-naklady" href="#naklady/cukraren">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-5h-15z"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>
@@ -2266,9 +2266,10 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(!vPending)return;
     setTimeout(function(){if(vInField())return;vPending=false;renderV()},600);
   });
-  /* ---- Marže a réžia ---- */
-  // Údaje: apps/marze {dph, rez, odpis, kart, popl, ciel, odv, hod, hodM, fix:[{id,name,sum,per:m|r,cat:c|f}]}
-  // percentá a sumy: "" = nezadané (počíta sa ako 0 a ukáže sa „chýba“); fix = fixné náklady bez DPH (cat c = Cukráreň, f = Firma; per r = ročne)
+  /* ---- Marže koláčov (výroba vs. predaj) a náklady firmy ---- */
+  // Údaje: apps/marze {hod, dph, ciel, cielM, fix:[{id,name,sum,per:m|r,cat:c|f}]}; hod = hodinovka cukrárky €/h, ciel = cieľová marža % ("" = nezadané)
+  // fix = náklady firmy bez DPH, samostatný prehľad, do marže NEVSTUPUJÚ (cat c = Cukráreň, f = Firma; per r = ročne)
+  // staré polia rez, odpis, kart, popl, odv, hodM sa od 12/2026 nepoužívajú (v databáze ostávajú)
   // recept.min = minúty aktívnej práce na 1 dávku; varianta cenníka {rec = id receptu, q = ks receptu v cene za celok}
   var mkMode=vwGet("mt_mkview"),MK=null,mkGot=false,mkUn=null,mkView=null,mkPend=false,mkSeeding=false;
   var mkRef=cfgOk?doc(db,"apps","marze"):null;
@@ -2278,10 +2279,13 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(mkUn||!cfgOk)return;
     mkUn=onSnapshot(mkRef,function(snap){
       if(!snap.exists()){
-        if(!snap.metadata.fromCache&&!mkSeeding){mkSeeding=true;setDoc(mkRef,{dph:23,rez:"",odpis:"",kart:"",popl:"",ciel:"",odv:"",hod:"",hodM:"",fix:MK_FIX.map(function(x,i){return {id:"f"+i,cat:x[0],name:x[1],sum:"",per:"m"}})}).catch(fail)}
+        if(!snap.metadata.fromCache&&!mkSeeding){mkSeeding=true;setDoc(mkRef,{dph:23,ciel:50,cielM:1,hod:"",fix:MK_FIX.map(function(x,i){return {id:"f"+i,cat:x[0],name:x[1],sum:"",per:"m"}})}).catch(fail)}
         return;
       }
-      MK=snap.data();MK.fix=MK.fix||[];mkGot=true;mkRefresh();
+      MK=snap.data();MK.fix=MK.fix||[];mkGot=true;
+      // jednorazovo: cieľová marža 50 % (dohoda 23. 12. 2026)
+      if(!MK.cielM&&!snap.metadata.fromCache&&!mkSeeding){mkSeeding=true;setDoc(mkRef,{ciel:50,cielM:1},{merge:true}).catch(fail)}
+      mkRefresh();
     },fail);
   }
   function stopM(){if(mkUn)mkUn();mkUn=null;mkGot=false;MK=null;mkView=null;mkSeeding=false}
@@ -2294,27 +2298,14 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
     if(mkGot){document.getElementById("nkC").textContent="Fixné náklady · "+(e2(mkFixM("c"))+" / mes.").replace(/ /g,"\u00a0");document.getElementById("nkF").textContent="Fixné náklady · "+(e2(mkFixM("f"))+" / mes.").replace(/ /g,"\u00a0")}
     if(!mkGot){el.innerHTML="";return}
     var S=mkS();
-    el.innerHTML='<div class="v-st"><b>'+e2(mkFixM("c"))+'</b><span>Cukráreň za mesiac</span></div><div class="v-st"><b>'+e2(mkFixM("f"))+'</b><span>Firma za mesiac</span></div><div class="v-st"><b>'+(S.hod?e2(S.hod):"—")+'</b><span>Cena 1 hodiny práce</span></div><div class="v-st"><b>'+(S.rj?e2(S.rj):"—")+'</b><span>Réžia na 1 hodinu</span></div>';
+    el.innerHTML='<div class="v-st"><b>'+e2(mkFixM("c"))+'</b><span>Cukráreň za mesiac</span></div><div class="v-st"><b>'+e2(mkFixM("f"))+'</b><span>Firma za mesiac</span></div><div class="v-st"><b>'+(S.hod?e2(S.hod):"—")+'</b><span>Hodinovka cukrárky</span></div><div class="v-st"><b>'+(S.ciel?pc(S.ciel):"—")+'</b><span>Cieľová marža</span></div>';
   }
   function mkRefresh(){if(!document.getElementById("naklady").hidden)renderNS();if(!mkOn())return;if(mkIn()){mkPend=true;return}renderM()}
   function mkSet(k){return MK&&MK[k]!==""&&MK[k]!=null}
   function mkP(k){return mkSet(k)?num(MK[k]):0}
   function pc(n){return String(Math.round(n*10)/10).replace(".",",")+" %"}
-  // priemerná cena 1 odpracovanej hodiny z Výplat (posledných 12 mesiacov s hodinami): výplaty ÷ hodiny
-  function mkLab(){
-    var n=0,pay=0,hrs=0;
-    if(vReady())Object.keys(VS.months).sort().reverse().forEach(function(ym){
-      if(n>=12)return;var en=vEntries(ym),mh=0,mp=0;
-      VS.people.forEach(function(p){var e=en[p.id];if(!vHas(e)||!(num(e.hours)>0))return;mh+=num(e.hours);mp+=vTotal(p,e)});
-      if(mh>0){n++;pay+=mp;hrs+=mh}
-    });
-    return {n:n,rate:hrs?pay/hrs:0,hm:n?hrs/n:0};
-  }
   function mkFixM(cat){var s=0;(MK.fix||[]).forEach(function(f){if(cat&&f.cat!==cat)return;var v=num(f.sum);s+=f.per==="r"?v/12:v});return s}
-  function mkS(){
-    var L=mkLab(),hod=mkSet("hod")?num(MK.hod):L.rate*(1+mkP("odv")/100),hm=mkSet("hodM")?num(MK.hodM):L.hm,fx=mkFixM();
-    return {L:L,hod:hod,hm:hm,fix:fx,rj:fx&&hm?fx/hm:0,dph:mkSet("dph")?num(MK.dph):23,rez:mkP("rez"),odpis:Math.min(mkP("odpis"),90),fee:mkP("kart")*mkP("popl")/100,ciel:mkP("ciel")};
-  }
+  function mkS(){return {hod:mkP("hod"),dph:mkSet("dph")?num(MK.dph):23,ciel:mkP("ciel")}}
   function mkRec(it,v){
     if(v.rec)return rcItem(v.rec)||null;
     var k=cnPlain(it.name).trim();return RC.items.filter(function(r){return cnPlain(r.name).trim()===k})[0]||null;
@@ -2329,91 +2320,71 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   // predvolený počet ks v cene za celok: z popisu varianty („cca 10 ks“), inak celá dávka
   function mkDq(v){var m=String((v.d||"")+" "+(v.n||"")).match(/(\d+)\s*ks\b/);return m?+m[1]:0}
-  // náklad na predajnú jednotku (1 ks alebo celok) a marža
+  // výroba na predajnú jednotku (1 ks alebo celok) = suroviny a obaly + práca; marža z predaja bez DPH
   function mkCalc(row,S){
     var r=mkRec(row.it,row.v),v=row.v,o={r:r,miss:[]};
     if(!r){o.miss.push("bez receptu");return o}
     var bt=batchOf(r),nc=normCost(r),q=v.u==="ks"?1:(num(v.q)>0?num(v.q):mkDq(v)||bt),mn=num(r.min);
     o.q=q;o.bt=bt;
-    o.sur=nc.pc*q;o.straty=o.sur*S.rez/100;
-    o.prac=mn/60*S.hod/bt*q;o.rezia=mn/60*S.rj/bt*q;
-    var base=o.sur+o.straty+o.prac+o.rezia;
-    o.odpis=S.odpis?base*S.odpis/(100-S.odpis):0;
-    o.p=v.p;o.pn=v.p/(1+S.dph/100);o.poplatky=v.p*S.fee/100;
-    o.cost=base+o.odpis+o.poplatky;o.zisk=o.pn-o.cost;o.m=o.pn?o.zisk/o.pn*100:0;o.hm=o.pn?(o.pn-o.sur)/o.pn*100:0;
-    var den=1-S.ciel/100-(1+S.dph/100)*S.fee/100;
+    o.sur=nc.pc*q;o.prac=mn/60*S.hod/bt*q;o.cost=o.sur+o.prac;
+    o.p=v.p;o.pn=v.p/(1+S.dph/100);o.zisk=o.pn-o.cost;o.m=o.pn?o.zisk/o.pn*100:0;
+    var den=1-S.ciel/100;
     o.rec=S.ciel&&den>0?Math.ceil(o.cost/den*(1+S.dph/100)*10-1e-9)/10:0;
     if(!(r.items||[]).length)o.miss.push("bez normy");else if(nc.miss)o.miss.push("chýba cena suroviny");
     if(!mn)o.miss.push("chýba čas práce");
     return o;
   }
-  function mkWarn(S){
-    var w=[];
-    if(!S.hod)w.push("cena práce (Výplaty alebo ručne)");
-    if(!S.fix)w.push("fixné náklady v Cukrárni a Firme");
-    if(!S.hm)w.push("hodiny za mesiac");
-    ["rez","odpis","kart","popl","ciel","odv"].forEach(function(k){if(!mkSet(k)&&!(k==="odv"&&mkSet("hod")))w.push({rez:"straty a odpad",odpis:"neodpredané kusy",kart:"podiel platieb kartou",popl:"poplatok za kartu",ciel:"cieľová marža",odv:"odvody zamestnávateľa"}[k])});
-    return w;
-  }
   function mkInp(k,l,ph){return '<label>'+l+'<input class="mk-in" data-k="'+k+'" inputmode="decimal" value="'+(mkSet(k)?nv(MK[k]):"")+'" placeholder="'+(ph||"chýba")+'"></label>'}
   function mkList(){
     var S=mkS(),rows=mkRows().map(function(x){x.c=mkCalc(x,S);return x});
     rows.sort(function(a,b){var ar=a.c.r?0:1,br=b.c.r?0:1;return ar-br||(ar?a.name.localeCompare(b.name,"sk"):a.c.m-b.c.m)});
-    var h='<p class="sub">Koláče z cenníka (ceny s DPH), od najnižšej marže. Ťukni na koláč pre rozpis nákladov.</p>';
-    var w=mkWarn(S);if(w.length)h+='<div class="card"><div class="small"><span class="warn">Chýba:</span> '+esc(w.join(", "))+'. Kým to nedoplníš, počíta sa ako 0, takže marža vychádza vyššia, než je.</div></div>';
+    var h='<p class="sub">Výroba koláča oproti cene predaja. Od najnižšej marže, ťukni na koláč pre rozpis.</p>';
+    h+=mkSetView(S);
     h+=swHtml("mMode",mkMode);
     if(mkMode==="tiles"){
       h+='<div class="rc-tiles">'+rows.map(function(x){var c=x.c,low=c.r&&(c.zisk<0||(S.ciel&&c.m<S.ciel));return '<button class="rc-tile tl2 mk-tl" data-act="mOpen" data-k="'+esc(x.key)+'"><span>'+esc(x.name)+'</span><small>'+cnPrice(x.v)+'</small><b'+(low?' class="warn"':c.r?'':' class="mut"')+'>'+(c.r?pc(c.m):'bez receptu')+'</b></button>'}).join("")+'</div>';
-      return h+mkSetView(S);
+      return h;
     }
     if(!rows.length)h+='<div class="empty">V cenníku koláčov nie sú položky s cenou.</div>';
     rows.forEach(function(x){
       var c=x.c,low=c.r&&S.ciel&&c.m<S.ciel;
       h+='<button class="mk-c" data-act="mOpen" data-k="'+esc(x.key)+'"><span class="fh"><b>'+esc(x.name)+'</b><span class="small">'+cnPrice(x.v)+(c.miss.length?c.miss.map(function(t){return ' <span class="tag">'+t+'</span>'}).join(""):"")+'</span></span><span class="mk-g">';
-      if(!c.r)h+='<span><small>Predaj bez DPH</small>'+e2(x.v.p/(1+S.dph/100))+'</span><span><small>Náklad</small>—</span><span><small>Marža</small>—</span>';
-      else h+='<span><small>Predaj bez DPH</small>'+e2(c.pn)+'</span><span><small>Náklad</small>'+e2(c.cost)+'</span><span><small>Marža</small><em'+(low||c.zisk<0?' class="warn"':'')+' style="font-style:normal">'+pc(c.m)+'</em><small>'+e2(c.zisk)+'</small></span>';
+      if(!c.r)h+='<span><small>Predaj bez DPH</small>'+e2(x.v.p/(1+S.dph/100))+'</span><span><small>Výroba</small>—</span><span><small>Marža</small>—</span>';
+      else h+='<span><small>Predaj bez DPH</small>'+e2(c.pn)+'</span><span><small>Výroba</small>'+e2(c.cost)+'</span><span><small>Marža</small><em'+(low||c.zisk<0?' class="warn"':'')+' style="font-style:normal">'+pc(c.m)+'</em><small>'+e2(c.zisk)+'</small></span>';
       h+='</span></button>';
     });
-    h+='<div class="small">Náklad = suroviny a obaly + straty + práca + réžia + neodpredané kusy + poplatky za karty. Marža = zisk z predajnej ceny bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div>';
-    h+=mkSetView(S);
+    h+='<div class="small">Výroba = suroviny a obaly + práca. Marža = zárobok ÷ predaj bez DPH.'+(S.ciel?' Červené sú pod cieľom '+pc(S.ciel)+'.':'')+'</div>';
     return h;
   }
   function mkSetView(S){
-    var h="";
-    h+='<details class="card"'+dOpen("mkp")+'><summary>Ďalšie možnosti – práca a réžia</summary>';
-    h+='<div class="line"><span>Cena 1 hodiny práce<div class="small">'+(mkSet("hod")?'zadaná ručne':S.L.n?'z Výplat, priemer '+S.L.n+' mes. ('+e2(S.L.rate)+'/h)'+(mkP("odv")?' + odvody '+pc(mkP("odv")):''):'Výplaty zatiaľ nemajú hodiny')+'</div></span><strong>'+(S.hod?e2(S.hod):'<span class="warn">chýba</span>')+'</strong></div>';
-    h+='<div class="line"><span>Fixné náklady za mesiac<div class="small"><a href="#naklady/cukraren">Cukráreň</a> '+e2(mkFixM("c"))+' · <a href="#naklady/firma">Firma</a> '+e2(mkFixM("f"))+'</div></span><strong>'+(S.fix?e2(S.fix):'<span class="warn">chýba</span>')+'</strong></div>';
-    h+='<div class="line"><span>Odpracované hodiny za mesiac<div class="small">'+(mkSet("hodM")?'zadané ručne':S.L.n?'z Výplat, priemer':'')+'</div></span><strong>'+(S.hm?fmtN(Math.round(S.hm))+' h':'<span class="warn">chýba</span>')+'</strong></div>';
-    h+='<div class="line" style="border:0"><span>Réžia na 1 hodinu práce</span><strong>'+(S.rj?e2(S.rj):'—')+'</strong></div></details>';
-    h+='<details class="card"'+dOpen("mks")+'><summary>Ďalšie možnosti – nastavenie (DPH, marža, straty, karty)</summary><div class="vgrid">'+mkInp("dph","DPH na predaj %","23")+mkInp("ciel","Cieľová marža %")+mkInp("rez","Straty a odpad %")+mkInp("odpis","Neodpredané kusy %")+mkInp("kart","Platby kartou % tržieb")+mkInp("popl","Poplatok za kartu %")+mkInp("odv","Odvody zamestnávateľa %")+mkInp("hod","Cena práce €/h","z Výplat")+mkInp("hodM","Hodiny za mesiac","z Výplat")+'</div>';
-    h+='<div class="small" style="margin-top:8px">Straty sa pripočítajú k surovinám. Neodpredané kusy zvýšia náklad predaných kusov. Cena práce a hodiny sa berú z Výplat (výplaty ÷ hodiny za posledných 12 mesiacov), ak ich nezadáš ručne. Odvody sa pripočítajú, len ak sumy vo Výplatách sú bez nich. Réžia sa rozdelí na hodiny práce, preto pri každom recepte zadaj čas práce na dávku.</div></details>';
-    return h;
+    var h='<details class="card"'+(S.hod?dOpen("mks"):' data-keep="mks" open')+'><summary>Nastavenie – hodinovka '+(S.hod?e2(S.hod):'<span class="warn">chýba</span>')+(S.ciel?', cieľ '+pc(S.ciel):'')+'</summary>';
+    h+='<div class="vgrid">'+mkInp("hod","Hodinovka cukrárky €")+mkInp("dph","DPH na predaj %","23")+mkInp("ciel","Cieľová marža %","nepovinné")+'</div>';
+    if(!S.hod)h+='<div class="small warn" style="margin-top:8px">Kým nezadáš hodinovku, práca sa počíta ako 0 a marža vychádza vyššia, než je.</div>';
+    return h+'</details>';
   }
   function mkDetail(x){
     var S=mkS(),c=mkCalc(x,S),v=x.v,r=c.r,auto=r&&!v.rec;
     var h='<button class="back" data-act="mBack">‹ Marže</button><div class="card" data-k="'+esc(x.key)+'"><h3>'+esc(x.name)+'</h3><div class="small">'+cnPrice(v)+(v.d?' · '+esc(v.d):'')+'</div>';
-    h+='<div class="vgrid"><label class="full">Recept (norma a čas práce)<select class="m-rec"><option value="">—</option>'+RC.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).map(function(z){return '<option value="'+z.id+'"'+(r===z?' selected':'')+'>'+esc(z.name)+'</option>'}).join("")+'</select></label>';
+    h+='<div class="vgrid"><label class="full">Recept (norma a čas)<select class="m-rec"><option value="">—</option>'+RC.items.slice().sort(function(a,b){return a.name.localeCompare(b.name,"sk")}).map(function(z){return '<option value="'+z.id+'"'+(r===z?' selected':'')+'>'+esc(z.name)+'</option>'}).join("")+'</select></label>';
     if(r){
-      h+='<label>Práca na dávku (min)<input class="m-min" inputmode="numeric" value="'+(num(r.min)?r.min:"")+'" placeholder="chýba"></label>';
+      h+='<label>Čas práce na dávku (min)<input class="m-min" inputmode="numeric" value="'+(num(r.min)?r.min:"")+'" placeholder="chýba"></label>';
       if(v.u!=="ks")h+='<label>Kusov v tejto cene<input class="m-q" inputmode="decimal" value="'+(num(v.q)>0?nv(v.q):"")+'" placeholder="'+(mkDq(v)||c.bt+' (dávka)')+'"></label>';
     }
     h+='</div>';
     if(auto)h+='<div class="small">Recept je priradený podľa názvu.</div>';
     if(!r)return h+'<div class="small warn" style="margin-top:8px">Vyber recept, z ktorého sa berie norma a čas práce.</div></div>';
     h+='<div class="small">Dávka receptu: '+c.bt+' ks'+(num(r.min)?', '+r.min+' min práce':'')+'. '+(v.u==="ks"?'Počíta sa na 1 ks.':'Počíta sa na '+fmtN(c.q)+' ks.')+'</div>';
-    var L=[["Suroviny a obaly",c.sur],["Straty a odpad ("+pc(S.rez)+")",c.straty],["Práca",c.prac],["Réžia",c.rezia],["Neodpredané kusy ("+pc(S.odpis)+")",c.odpis],["Poplatky za karty",c.poplatky]];
-    h+='<table class="nw"><tbody>'+L.map(function(l){return '<tr><td>'+l[0]+'</td><td class="r">'+e2(l[1])+'</td></tr>'}).join("")+'</tbody><tfoot><tr><td>Náklad spolu</td><td class="r">'+e2(c.cost)+'</td></tr></tfoot></table>';
+    h+='<table class="nw"><tbody><tr><td>Suroviny a obaly</td><td class="r">'+e2(c.sur)+'</td></tr><tr><td>Práca</td><td class="r">'+e2(c.prac)+'</td></tr></tbody><tfoot><tr><td>Výroba spolu</td><td class="r">'+e2(c.cost)+'</td></tr></tfoot></table>';
     h+='<table class="nw"><tbody><tr><td>Predaj s DPH</td><td class="r">'+e2(c.p)+'</td></tr><tr><td>Predaj bez DPH ('+pc(S.dph)+')</td><td class="r">'+e2(c.pn)+'</td></tr>';
-    h+='<tr><td><strong>Zisk</strong></td><td class="r"><strong'+(c.zisk<0?' class="warn"':'')+'>'+e2(c.zisk)+'</strong></td></tr><tr><td><strong>Marža</strong></td><td class="r"><strong'+(S.ciel&&c.m<S.ciel?' class="warn"':'')+'>'+pc(c.m)+'</strong></td></tr>';
-    h+='<tr><td>Hrubá marža (len suroviny a obaly)</td><td class="r">'+pc(c.hm)+'</td></tr>';
-    if(c.rec)h+='<tr><td>Cena pri cieľovej marži '+pc(S.ciel)+'</td><td class="r">'+e2(c.rec)+(v.u==="ks"?'/ks':'')+'</td></tr>';
+    h+='<tr><td><strong>Zárobok</strong></td><td class="r"><strong'+(c.zisk<0?' class="warn"':'')+'>'+e2(c.zisk)+'</strong></td></tr><tr><td><strong>Marža</strong></td><td class="r"><strong'+(S.ciel&&c.m<S.ciel?' class="warn"':'')+'>'+pc(c.m)+'</strong></td></tr>';
+    if(c.rec)h+='<tr><td>Odporúčaná cena s DPH pri marži '+pc(S.ciel)+'</td><td class="r">'+e2(c.rec)+(v.u==="ks"?'/ks':'')+'</td></tr>';
     h+='</tbody></table>';
     if(c.miss.length)h+='<div class="small warn">Chýba: '+esc(c.miss.join(", "))+'.</div>';
-    var w=mkWarn(S);if(w.length)h+='<div class="small">Nezadané nastavenia (počítajú sa ako 0): '+esc(w.join(", "))+'.</div>';
+    if(!S.hod)h+='<div class="small warn">Chýba hodinovka cukrárky (v Nastavení), práca sa počíta ako 0.</div>';
     return h+'<div class="form"><button class="btn ghost" data-act="mRecOpen" data-id="'+r.id+'">Otvoriť recept</button></div></div>';
   }
   function mkFixView(cat){
-    var h='<p class="sub">'+(cat==="c"?'Náklady na prevádzku cukrárne.':'Náklady na chod firmy.')+' Sumy bez DPH. Použijú sa v réžii pri <a href="#naklady/marze">maržiach</a>.</p><div class="card">';
+    var h='<p class="sub">'+(cat==="c"?'Náklady na prevádzku cukrárne.':'Náklady na chod firmy.')+' Sumy bez DPH. Samostatný prehľad, do marže koláčov sa nepočítajú.</p><div class="card">';
     (MK.fix||[]).forEach(function(f){
       if(f.cat!==cat)return;
       h+='<div class="form mk-f" data-id="'+esc(f.id)+'" style="align-items:center;margin-top:6px"><input class="grow f-name" value="'+esc(f.name||"")+'" placeholder="Názov"><input class="num f-sum" inputmode="decimal" value="'+nv(f.sum)+'" placeholder="€"><select class="f-per"><option value="m"'+(f.per!=="r"?' selected':'')+'>mesačne</option><option value="r"'+(f.per==="r"?' selected':'')+'>ročne</option></select><button class="x" data-act="fDel" aria-label="Zmazať">✕</button></div>';
