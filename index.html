@@ -2312,7 +2312,8 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
   }
   function mkRows(){
     var out=[];
-    (CN.kolace||[]).forEach(function(it){(it.vars||[]).forEach(function(v,i){
+    // krabičky (sezónne akcie) sa v Maržiach neukazujú, ich marža je v Akcie → Suroviny
+    (CN.kolace||[]).forEach(function(it){if(/krabic/.test(cnPlain(it.name)))return;(it.vars||[]).forEach(function(v,i){
       if(typeof v.p!=="number"||!(v.p>0)||v.u==="+")return;
       out.push({it:it,v:v,key:it.id+"|"+i,name:it.name+((it.vars.length>1&&v.n)?" – "+v.n:"")});
     })});
